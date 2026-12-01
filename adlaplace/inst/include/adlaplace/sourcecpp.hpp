@@ -11,4 +11,8 @@
 #include "adlaplace/eval_impl.hpp"
 #include "adlaplace/register_impl.hpp"
 
+// Tape scalar and parameter vector for a density function.
+using AD_DOUBLE = CppAD::AD<double>;
+using AD_VECTOR = CppAD::vector<AD_DOUBLE>;
+
 #endif

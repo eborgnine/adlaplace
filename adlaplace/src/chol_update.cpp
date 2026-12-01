@@ -1,5 +1,4 @@
 #include "adlaplace/chol_update.hpp"
-#include "adlaplace/chol_update_impl.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -1,6 +1,7 @@
 #include "adlaplace/density_data.hpp"
 #include "adlaplace/atomics.hpp"
 #include "adlaplace/densities.hpp"
+#include "adlaplace/dirmult_atomic.hpp"
 #include "adlaplace/eta.hpp"
 #include "adlaplace/log_tools.hpp"
 #include "adlaplace/rviews.hpp"
@@ -336,7 +337,6 @@ CppAD::vector<CppAD::AD<double>> compute_eta_for_stratum(
 }
 
 struct TauScale {
-  CppAD::AD<double> tau_sq;
   CppAD::AD<double> log_tau_sq;
 };
 
@@ -350,30 +350,23 @@ CppAD::AD<double> accumulate_contrib_for_stratum(
   const size_t endHere = model.elgm_matrix.p[Dstrata + 1];
   const size_t NinStrata = endHere - startHere;
 
-  const CppAD::AD<double> etaLogSum = adlaplace::logsumexp(etaHere);
-  CppAD::AD<double> contrib = 0.0;
-
+  // Build the per-stratum payload (counts in elgm_matrix column order) and
+  // register it with the obs atomic. The atomic evaluates the rising-
+  // factorial sum in double; only eta and log(tau^2) remain on the tape.
+  adlaplace::dirmult::ObsPayload pay;
+  pay.y.resize(NinStrata);
   for (size_t j = 0, k = startHere; j < NinStrata; ++j, ++k) {
     const size_t idx = static_cast<size_t>(model.elgm_matrix.i[k]);
-    const double yhere = model.y[idx];
-
-    if (yhere > 0) {
-      const CppAD::AD<double> logMuKhere = etaHere[j] - etaLogSum;
-      contrib += logMuKhere;
-
-      // log(mu_k + i * tau^2) via logaddexp so a tiny tau does not underflow
-      // to log(0), whose higher-order Taylor coefficients are NaN.
-      if (yhere > 1) {
-        for (int i = 1; i < yhere; ++i) {
-          const CppAD::AD<double> log_i_tau =
-            std::log(static_cast<double>(i)) + logTauSq;
-          contrib += adlaplace::logaddexp(logMuKhere, log_i_tau);
-        }
-      }
-    }
+    pay.y[j] = static_cast<int>(model.y[idx]);
   }
+  const std::size_t call_id = adlaplace::dirmult::register_dirmult_obs(std::move(pay));
 
-  return contrib;
+  CppAD::vector<CppAD::AD<double>> ax(NinStrata + 1);
+  for (size_t j = 0; j < NinStrata; ++j) ax[j] = etaHere[j];
+  ax[NinStrata] = logTauSq;
+  CppAD::vector<CppAD::AD<double>> ay(1);
+  adlaplace::dirmult::call_dirmult_obs(call_id, ax, ay);
+  return ay[0];
 }
 
 TauScale tau_scale_from_x(
@@ -385,10 +378,17 @@ TauScale tau_scale_from_x(
   const std::size_t t_row = model.theta_row(0);
   const CppAD::AD<double> tau_in = x[t_global];
   if (transform_theta_at(config, t_row)) {
-    // tau_in = log(tau); keep log(tau^2) = 2 log(tau) before exponentiating.
-    return TauScale{CppAD::exp(2.0 * tau_in), 2.0 * tau_in};
+    // tau_in = log(tau); log(tau^2) = 2 log(tau).
+    return TauScale{2.0 * tau_in};
   }
-  return TauScale{tau_in * tau_in, 2.0 * CppAD::log(tau_in)};
+  // Untransformed: tau_in = tau. At tau = 0 the density reduces to the
+  // multinomial limit (independent of tau), so log(tau^2) is a constant
+  // rather than log(0) on the tape; this keeps grad_tau = 0 finite.
+  const double tau_val = CppAD::Value(tau_in);
+  if (tau_val == 0.0) {
+    return TauScale{CppAD::AD<double>(-700.0)};
+  }
+  return TauScale{2.0 * CppAD::log(tau_in)};
 }
 
 }  // namespace
@@ -407,27 +407,13 @@ CppAD::vector<CppAD::AD<double>> dirichlet_multinomial(
   const size_t endP = have_shards ? config.obs_groups.p[Dgroup + 1] : Dgroup + 1;
 
   const TauScale tau_scale = tau_scale_from_x(x, model, config);
-  const bool verbose_here = config.verbose && (Dgroup < 1);
-
-  if (verbose_here) {
-    Rcpp::Rcout << "group " << Dgroup << " startP " << startP << " endP " << endP << "\n";
-  }
 
   for (size_t DstrataI = startP; DstrataI < endP; ++DstrataI) {
     const size_t Dstrata = have_shards ? config.obs_groups.i[DstrataI] : DstrataI;
     const auto etaHere = compute_eta_for_stratum(Dstrata, model, x);
     const auto contrib = accumulate_contrib_for_stratum(
       Dstrata, model, etaHere, tau_scale.log_tau_sq);
-
-    if (verbose_here) {
-      Rcpp::Rcout << "strata " << Dstrata << " contrib " << contrib << "\n";
-    }
-
     result1 += contrib;
-  }
-
-  if (verbose_here) {
-    Rcpp::Rcout << " result " << result1 << "\n";
   }
 
   result[0] = result1;
@@ -442,41 +428,33 @@ CppAD::vector<CppAD::AD<double>> dirichlet_multinomial_extra(
   const TauScale tau_scale = tau_scale_from_x(x, model, config);
   const size_t Nstrata = static_cast<size_t>(model.elgm_matrix.ncol());
 
-  CppAD::AD<double> contribLog1pjTauSq = 0.0;
-  double contribLogYkFact = 0.0;
-  double contribLogNfact = 0.0;
-
+  // Build the extra payload: stratum totals and the data-only constant
+  // log(N!) - sum log(y!) precomputed in double.
+  adlaplace::dirmult::ExtraPayload pay;
+  pay.N.resize(Nstrata);
+  double log_const = 0.0;
   for (size_t Dstrata = 0; Dstrata < Nstrata; ++Dstrata) {
     int sumYhere = 0;
     const size_t endHere = model.elgm_matrix.p[Dstrata + 1];
-
     for (size_t DobsI = model.elgm_matrix.p[Dstrata]; DobsI < endHere; ++DobsI) {
       const size_t Dobs = static_cast<size_t>(model.elgm_matrix.i[DobsI]);
-      sumYhere += static_cast<int>(model.y[Dobs]);
-      contribLogYkFact += std::lgamma(1.0 + model.y[Dobs]);
+      const double yk = model.y[Dobs];
+      sumYhere += static_cast<int>(yk);
+      log_const -= std::lgamma(1.0 + yk);
     }
-
-    contribLogNfact += std::lgamma(1.0 + sumYhere);
-    const size_t sumYhereS = static_cast<size_t>(sumYhere);
-    for (size_t Dsum = 1; Dsum < sumYhereS; ++Dsum) {
-      // log(1 + i * tau^2) = log(exp(0) + exp(log(i) + log(tau^2)))
-      contribLog1pjTauSq += adlaplace::logaddexp(
-        CppAD::AD<double>(0.0),
-        std::log(static_cast<double>(Dsum)) + tau_scale.log_tau_sq);
-    }
+    pay.N[Dstrata] = sumYhere;
+    log_const += std::lgamma(1.0 + static_cast<double>(sumYhere));
   }
+  pay.log_const = log_const;
+  const std::size_t call_id = adlaplace::dirmult::register_dirmult_extra(std::move(pay));
 
-  const CppAD::AD<double> contrib = contribLogNfact - contribLogYkFact - contribLog1pjTauSq;
-
-  if (config.verbose) {
-    Rcpp::Rcout << "logDensExtra " << contrib << " tauSq " << tau_scale.tau_sq
-      << " contribLogNfact " << contribLogNfact
-      << " contribLogYkFact " << contribLogYkFact
-      << " contribLog1pjTauSq " << contribLog1pjTauSq << "\n";
-  }
+  CppAD::vector<CppAD::AD<double>> ax(1);
+  ax[0] = tau_scale.log_tau_sq;
+  CppAD::vector<CppAD::AD<double>> ay(1);
+  adlaplace::dirmult::call_dirmult_extra(call_id, ax, ay);
 
   CppAD::vector<CppAD::AD<double>> out(1);
-  out[0] = contrib;
+  out[0] = ay[0];
   return out;
 }
 
