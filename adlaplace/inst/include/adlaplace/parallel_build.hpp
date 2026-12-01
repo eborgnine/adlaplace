@@ -19,12 +19,51 @@
 #include <cppad/utility/thread_alloc.hpp>
 
 #include <cstddef>
+#include <cstdlib>
 
 #ifdef _OPENMP
 #include <omp.h>
 #endif
 
 namespace adlaplace_parallel_build {
+
+// Process-lifetime high-water mark of parallel CppAD/OpenMP team sizes used
+// by this DSO. On Windows (rtools libgomp + CppAD thread_alloc), decreasing
+// the parallel team size within one R process aborts the process (the
+// A4->B2 aborts / A4->B4 fine matrix documented in adlaplace/src/threads.cpp),
+// so any parallel request raises the mark and later smaller requests are
+// clamped back up to it. adlaplace/src/threads.cpp delegates its eval-side
+// latch here, so within adlaplace.so builds and evals share one mark;
+// backend DSOs get their own copy alongside their own per-DSO CppAD statics.
+inline std::size_t &high_water_threads() {
+  static std::size_t mark = 1;
+  return mark;
+}
+
+// Escape hatch mirroring threads.cpp: ADLAPLACE_CLAMP_TEAM_THREADS=0.
+inline bool clamp_team_threads_enabled() {
+  const char *env = std::getenv("ADLAPLACE_CLAMP_TEAM_THREADS");
+  return !(env != nullptr && env[0] == '0' && env[1] == '\0');
+}
+
+// Raise the high-water mark to cover any parallel request; on Windows never
+// let a later request shrink the team below the mark. Serial requests (1)
+// are returned unchanged and never latch (normal teardown/dens path).
+inline std::size_t latch_num_threads(std::size_t requested) {
+  if (requested <= 1) {
+    return 1;
+  }
+  std::size_t &mark = high_water_threads();
+  if (requested > mark) {
+    mark = requested;
+  }
+#if defined(_WIN32)
+  if (clamp_team_threads_enabled() && mark > requested) {
+    return mark;
+  }
+#endif
+  return requested;
+}
 
 // No serial omp_* stubs here. adlaplace/src/include/adlaplace/omp_compat.hpp
 // already provides those for this package, and a second definition fails
@@ -47,7 +86,8 @@ inline std::size_t thread_num_callback() {
 }
 
 // Requested thread count clamped to a usable team size: at least 1, at
-// most the number of groups, and 1 when OpenMP is unavailable.
+// most the number of groups, and 1 when OpenMP is unavailable. The final
+// width is latched (never below the process high-water mark on Windows).
 inline std::size_t effective_threads(int requested, std::size_t n_groups) {
 #ifndef _OPENMP
   (void)requested;
@@ -68,7 +108,7 @@ inline std::size_t effective_threads(int requested, std::size_t n_groups) {
   if (num_procs > 0 && n > static_cast<std::size_t>(num_procs)) {
     n = static_cast<std::size_t>(num_procs);
   }
-  return n;
+  return latch_num_threads(n);
 #endif
 }
 
@@ -94,14 +134,19 @@ inline void teardown(std::size_t num_threads) {
   // Flush per-thread free lists for every team member while the tapes
   // built on those threads are still alive (in-use blocks are left
   // alone), then restore the default sequential CppAD mode, matching
-  // cppad_parallel_teardown() in adlaplace/src/threads.cpp.
-  omp_set_num_threads(static_cast<int>(num_threads));
-#pragma omp parallel num_threads(static_cast<int>(num_threads))
+  // cppad_parallel_teardown() in adlaplace/src/threads.cpp. Flush at the
+  // high-water mark, not just this guard's team: when an earlier session
+  // used more threads (e.g. 4 -> 2 on non-Windows), the wider free lists
+  // would otherwise never be flushed and the process could abort when the
+  // allocator state is next rebuilt.
+  const std::size_t n_flush = high_water_threads();
+  omp_set_num_threads(static_cast<int>(n_flush));
+#pragma omp parallel num_threads(static_cast<int>(n_flush))
   {
     CppAD::thread_alloc::free_available(
         static_cast<std::size_t>(omp_get_thread_num()));
   }
-  for (std::size_t t = 0; t < num_threads; ++t) {
+  for (std::size_t t = 0; t < n_flush; ++t) {
     CppAD::thread_alloc::free_available(t);
   }
   (void)CppAD::thread_alloc::free_all();
