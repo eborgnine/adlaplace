@@ -355,7 +355,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ci-check-${{ matrix.config.id }}
-          path: .ci-check
+          # Absolute path + include-hidden-files: the dot-directory
+          # `.ci-check` is otherwise skipped by the artifact globber
+          # ("No files were found with the provided path: .ci-check"), which
+          # lost the check logs in run 46248917266 exactly when needed.
+          path: ${{ github.workspace }}/.ci-check
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
 

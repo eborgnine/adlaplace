@@ -172,7 +172,11 @@ test_that("ad_pack(num_threads) reaches the observation tape build", {
     ),
     collapse = "\n"
   )
-  expect_match(out, "build_ad_fun_obs timing: threads 2", fixed = TRUE)
+  # On Windows the process-wide team clamp (parallel_build.hpp /
+  # threads.cpp: decreasing the CppAD/OpenMP team size within one R
+  # process aborts) can raise the build team back up to a previously
+  # used high-water mark, so accept any parallel team width here.
+  expect_match(out, "build_ad_fun_obs timing: threads [2-9]")
   expect_equal(
     as.integer(adlaplace:::get_configured_num_threads(ap@ptr)),
     2L
