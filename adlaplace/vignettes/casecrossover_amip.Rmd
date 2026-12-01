@@ -42,6 +42,19 @@ if (file.exists("vignette_full.R")) {
 fit_num_shards <- if (vignette_full) 200L else 8L
 fit_maxit <- if (vignette_full) 200L else 15L
 have_mass <- requireNamespace("MASS", quietly = TRUE)
+
+# adlaplace() returns a fit object with details$error set (and gamma/hessian
+# missing) when the outer optimizer fails, rather than throwing. Knitting
+# then continues and only fails later at a downstream call (e.g. sim_random)
+# with a misleading message. Stop here with the real error instead.
+stop_if_fit_error <- function(fit, label = deparse(substitute(fit))) {
+  err <- fit$details$error
+  if (!is.null(err) && nzchar(err)) {
+    stop(sprintf("adlaplace fit %s failed: %s", label, err), call. = FALSE)
+  }
+  invisible(fit)
+}
+
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
@@ -95,6 +108,7 @@ fit <- adlaplace(
   verbose = FALSE,
   hessian = FALSE
 )
+stop_if_fit_error(fit)
 md <- fit$model_data
 n_strata <- n_obs_units(fit)
 fit$par_info[, c("label", "mle", "mle_internal")]
@@ -286,6 +300,7 @@ if (!length(drop_idx)) {
     verbose = FALSE,
     hessian = FALSE
   )
+  stop_if_fit_error(fit_drop)
   phi_refit <- sum(a * fit_drop$gamma[names(a)])
   fit_drop$par_info[, c("label", "mle", "mle_internal")]
 }
@@ -385,6 +400,7 @@ fit_bac <- adlaplace(
   verbose = FALSE,
   hessian = FALSE
 )
+stop_if_fit_error(fit_bac)
 md_bac <- fit_bac$model_data
 n_obs_bac <- n_obs_units(fit_bac)
 gamma_lab_bac <- md_bac$term_data$info$gamma$gamma_label
@@ -514,6 +530,7 @@ if (!length(drop_idx_bac)) {
     verbose = FALSE,
     hessian = FALSE
   )
+  stop_if_fit_error(fit_bac_drop)
   phi_refit_bac <- unname(fit_bac_drop$gamma[[drug_lab]])
   fit_bac_drop$par_info[, c("label", "mle", "mle_internal")]
 }
