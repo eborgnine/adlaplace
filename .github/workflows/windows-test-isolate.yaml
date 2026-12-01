@@ -9,6 +9,10 @@ name: windows-test-isolate
 
 on:
   workflow_dispatch:
+  # gh cannot dispatch workflows absent from the default branch, so also
+  # self-trigger on pushes to this fix branch.
+  push:
+    branches: [fix/windows-check-crash]
 
 permissions:
   contents: read
