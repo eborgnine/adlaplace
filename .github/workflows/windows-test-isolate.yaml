@@ -1,0 +1,67 @@
+# TEMPORARY debug workflow: isolate which adlaplace testthat file crashes
+# on Windows. The scheduled R-CMD-check (run 46248917266) died ~9s into
+# test_check("adlaplace") on windows-latest with zero test output, i.e. a
+# hard crash (segfault/abort), while macOS and Ubuntu stayed green.
+# Mirrors the windows-latest (plain) job of R-CMD-check.yaml up to the
+# adlaplace install, then runs the test suite per file.
+# Delete once the crash is fixed.
+name: windows-test-isolate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+  R_KEEP_PKG_SOURCE: yes
+  # R CMD check sets NOT_CRAN=true; skip_on_cran() tests must run for a
+  # faithful reproduction.
+  NOT_CRAN: true
+
+jobs:
+  isolate:
+    runs-on: windows-latest
+
+    # bash so Rscript/R CMD are not eaten by PowerShell aliases
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v6
+
+      # Windows checkout often drops Unix +x; install-local-pkg.sh needs it.
+      - name: Ensure configure/cleanup are executable
+        run: |
+          find . -maxdepth 2 \( -name configure -o -name cleanup -o -name configure.win -o -name cleanup.win \) \
+            -type f -exec chmod +x {} +
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: 'release'
+          use-public-rspm: true
+          # Package-specific repo: only adlaplaceFem needs geostatsp; kept
+          # anyway to match R-CMD-check.yaml setup exactly.
+          extra-repositories: 'https://eborgnine.r-universe.dev/geostatsp'
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: any::rcmdcheck
+          install-quarto: false
+
+      # Only RCppAD + adlaplace are built here, so only scan their DESCRIPTIONs.
+      - name: Install CRAN dependencies (exclude local packages)
+        run: Rscript .github/scripts/install-cran-deps.R RCppAD adlaplace
+
+      - name: Build and install RCppAD
+        run: bash .github/scripts/install-local-pkg.sh RCppAD
+
+      - name: Build and install adlaplace
+        run: bash .github/scripts/install-local-pkg.sh adlaplace
+
+      # Always exit 0: the job log (phase 1 reproduce + phase 2 per-file
+      # attribution) is the deliverable.
+      - name: Run test suite (one process, then one file per process)
+        run: bash .github/scripts/run-tests-per-file.sh adlaplace
