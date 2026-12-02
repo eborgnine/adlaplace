@@ -335,26 +335,26 @@ InnerOptResult inner_opt(const std::vector<double> &parameters,
       }
       adlaplace_debug_raise_if_any("inner_opt outer get_fdfh");
 
+      adlaplace_verbose_msg(verbose, "inner_opt: linv update starting...");
       linv_update(backend.chol_pattern.L1_p, backend.chol_pattern.L1_i,
                   out.x_out, backend.chol_pattern.Linv_p,
                   backend.chol_pattern.Linv_i, out.linv_x_out);
-      if (verbose) {
-        Rcpp::Rcout << "inner_opt: linv update done" << std::endl;
-      }
+      adlaplace_verbose_msg(verbose, "inner_opt: linv update done");
 
+      adlaplace_verbose_msg(verbose, "inner_opt: half_h_inv update starting...");
       half_h_inv_update(
           backend.chol_pattern.Linv_p, backend.chol_pattern.Linv_i,
           out.linv_x_out, out.d_out, backend.chol_pattern.perm_inv,
           backend.chol_pattern.half_H_inv_p, backend.chol_pattern.half_H_inv_i,
           out.half_h_inv_x_out);
-      if (verbose) {
-        Rcpp::Rcout << "inner_opt: half_h_inv update done" << std::endl;
-      }
+      adlaplace_verbose_msg(verbose, "inner_opt: half_h_inv update done");
 
+      adlaplace_verbose_msg(verbose, "inner_opt: h_inv update starting...");
       h_inv_update(backend.chol_pattern.half_H_inv_p,
                    backend.chol_pattern.half_H_inv_i, out.half_h_inv_x_out,
                    backend.chol_pattern.H_inv_p, backend.chol_pattern.H_inv_i,
                    out.h_inv_x_out);
+      adlaplace_verbose_msg(verbose, "inner_opt: h_inv update done");
 
       if (verbose) {
         Rcpp::Rcout << "inner_opt: trace_hinv_t next (" << num_threads
