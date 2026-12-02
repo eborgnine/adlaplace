@@ -16,13 +16,13 @@
 #include "adlaplace/CG-sparse-adlaplace.h"
 
 // Local
-#include "adlaplace/rviews.hpp"
 #include "adlaplace/atomics.hpp"
+#include "adlaplace/chol_update.hpp"
 #include "adlaplace/omp_compat.hpp"
 #include "adlaplace/ompad.hpp"
-#include "adlaplace/runtime.hpp"
-#include "adlaplace/chol_update.hpp"
 #include "adlaplace/profile_deriv.hpp"
+#include "adlaplace/runtime.hpp"
+#include "adlaplace/rviews.hpp"
 #include "adlaplace/trace_hinv_t_runtime.hpp"
 #include "adlaplace/trustoptim.hpp"
 
@@ -233,13 +233,13 @@ InnerOptResult inner_opt(const std::vector<double> &parameters,
         parameters[n_beta + d];
   }
 
-  adlaplace_verbose_msg(verbose, "inner_opt: constructing AD_Func_Opt (hess maps)...");
+  adlaplace_verbose_msg(verbose,
+                        "inner_opt: constructing AD_Func_Opt (hess maps)...");
   AD_Func_Opt funObj(backend, params_init, true, num_threads, &thread_groups,
                      verbose);
   Eigen::SparseMatrix<double> H = funObj.Htemplate.cast<double>();
-  adlaplace_verbose_msg(
-      verbose,
-      "inner_opt: AD_Func_Opt done nnz=" + std::to_string(H.nonZeros()));
+  adlaplace_verbose_msg(verbose, "inner_opt: AD_Func_Opt done nnz=" +
+                                     std::to_string(H.nonZeros()));
 
   Eigen::SparseMatrix<double> Houter;
   Tvec gradOuter;
@@ -272,13 +272,13 @@ InnerOptResult inner_opt(const std::vector<double> &parameters,
         control.expand_threshold_ap, control.function_scale_factor,
         control.precond_refresh_freq, control.precond_ID, control.trust_iter);
 
-    adlaplace_verbose_msg(verbose, "inner_opt: opt.run() starting (first get_fdfh)...");
+    adlaplace_verbose_msg(verbose,
+                          "inner_opt: opt.run() starting (first get_fdfh)...");
     opt.run();
     status = opt.get_current_state(solution, fval, grad, H, iterations, radius);
-    adlaplace_verbose_msg(
-        verbose,
-        "inner_opt: opt.run() done iters=" + std::to_string(iterations) +
-            " fval=" + std::to_string(fval));
+    adlaplace_verbose_msg(verbose, "inner_opt: opt.run() done iters=" +
+                                       std::to_string(iterations) +
+                                       " fval=" + std::to_string(fval));
 
     const double grad_l2_sq = grad.squaredNorm();
     // Optional restart: clamp gamma into [-x, x] and re-run. Disabled when
@@ -309,8 +309,8 @@ InnerOptResult inner_opt(const std::vector<double> &parameters,
     log_det =
         chol_update(H, backend.chol_pattern.perm, backend.chol_pattern.L1_p,
                     backend.chol_pattern.L1_i, out.x_out, out.d_out);
-    adlaplace_verbose_msg(
-        verbose, "inner_opt: chol_update done log_det=" + std::to_string(log_det));
+    adlaplace_verbose_msg(verbose, "inner_opt: chol_update done log_det=" +
+                                       std::to_string(log_det));
 
     for (std::size_t d = 0; d < n_gamma; ++d) {
       fullParams[static_cast<Eigen::Index>(gamma_begin + d)] =
@@ -338,12 +338,18 @@ InnerOptResult inner_opt(const std::vector<double> &parameters,
       linv_update(backend.chol_pattern.L1_p, backend.chol_pattern.L1_i,
                   out.x_out, backend.chol_pattern.Linv_p,
                   backend.chol_pattern.Linv_i, out.linv_x_out);
+      if (verbose) {
+        Rcpp::Rcout << "inner_opt: linv update done" << std::endl;
+      }
 
       half_h_inv_update(
           backend.chol_pattern.Linv_p, backend.chol_pattern.Linv_i,
           out.linv_x_out, out.d_out, backend.chol_pattern.perm_inv,
           backend.chol_pattern.half_H_inv_p, backend.chol_pattern.half_H_inv_i,
           out.half_h_inv_x_out);
+      if (verbose) {
+        Rcpp::Rcout << "inner_opt: half_h_inv update done" << std::endl;
+      }
 
       h_inv_update(backend.chol_pattern.half_H_inv_p,
                    backend.chol_pattern.half_H_inv_i, out.half_h_inv_x_out,
@@ -366,15 +372,15 @@ InnerOptResult inner_opt(const std::vector<double> &parameters,
           backend, x_vec, backend.chol_pattern.half_H_inv_p,
           backend.chol_pattern.half_H_inv_i, out.half_h_inv_x_out, n_gamma,
           backend.chol_pattern.trace_columns_p,
-          backend.chol_pattern.trace_columns_i, verbose,
-          out.h_inv_x_out.data(), out.h_inv_x_out.size());
+          backend.chol_pattern.trace_columns_i, verbose, out.h_inv_x_out.data(),
+          out.h_inv_x_out.size());
 
       // Profile gradient assembly (same algebra as R log_lik_deriv).
       if (R_finite(log_det)) {
-        out.profile = profile_deriv(
-            Houter, gradOuter, backend.chol_pattern.H_inv_p,
-            backend.chol_pattern.H_inv_i, out.h_inv_x_out, out.trace3, n_beta,
-            n_gamma, n_theta);
+        out.profile =
+            profile_deriv(Houter, gradOuter, backend.chol_pattern.H_inv_p,
+                          backend.chol_pattern.H_inv_i, out.h_inv_x_out,
+                          out.trace3, n_beta, n_gamma, n_theta);
         out.has_profile = true;
       }
     }
@@ -441,15 +447,15 @@ InnerOptResult inner_opt(const std::vector<double> &parameters,
 //' @param gamma Numeric vector of starting values for inner parameters
 //'   (\code{gamma}; length \code{Ngamma}).
 //' @param ad_pack \code{ad_pack} S4 object from \code{\link{ad_pack}}.
-//' @param control List of trust-region control parameters (see \pkg{trustOptim}).
-//' @param deriv Logical; if \code{TRUE}, also return outer gradient/Hessian
-//'   pieces, Cholesky-based quantities, and the profile gradient at the
-//'   inner mode.
-//' @param verbose Logical; if \code{TRUE}, print thread/shard diagnostics.
-//' @param return_hessians Logical; if \code{FALSE} and \code{deriv=TRUE},
-//'   skip converting sparse Hessians / inverses to R Matrix objects and
-//'   return only the scalar objective, \code{inner_opt$solution}, and
-//'   \code{deriv$d_neg_log_lik} (optimizer hot path).
+//' @param control List of trust-region control parameters (see
+//\pkg{trustOptim}). ' @param deriv Logical; if \code{TRUE}, also return outer
+//gradient/Hessian '   pieces, Cholesky-based quantities, and the profile
+//gradient at the '   inner mode. ' @param verbose Logical; if \code{TRUE},
+//print thread/shard diagnostics. ' @param return_hessians Logical; if
+//\code{FALSE} and \code{deriv=TRUE}, '   skip converting sparse Hessians /
+//inverses to R Matrix objects and '   return only the scalar objective,
+//\code{inner_opt$solution}, and '   \code{deriv$d_neg_log_lik} (optimizer hot
+//path).
 //'
 //' @return A list with \code{log_lik}, \code{neg_log_lik}, \code{parameters},
 //'   \code{full_parameters}, \code{inner_opt}, \code{gradient}
@@ -514,10 +520,10 @@ Rcpp::List inner_opt(const Rcpp::NumericVector parameters,
 
     // Optimizer hot path: scalar + gamma + short gradient only.
     if (deriv && !return_hessians) {
-      out["gradient"] = Rcpp::List::create(
-          Rcpp::Named("inner") = R_NilValue, Rcpp::Named("outer") = R_NilValue);
-      out["hessian"] = Rcpp::List::create(
-          Rcpp::Named("half_log_det") = Rcpp::wrap(result.half_log_det));
+      out["gradient"] = Rcpp::List::create(Rcpp::Named("inner") = R_NilValue,
+                                           Rcpp::Named("outer") = R_NilValue);
+      out["hessian"] = Rcpp::List::create(Rcpp::Named("half_log_det") =
+                                              Rcpp::wrap(result.half_log_det));
       return out;
     }
 
