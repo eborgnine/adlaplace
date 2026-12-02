@@ -40,6 +40,26 @@ if (file.exists("vignette_full.R")) {
 }
 fit_num_shards <- if (vignette_full) 200L else 4L
 fit_maxit <- if (vignette_full) 200L else 10L
+
+# adlaplace() returns details$error (and no gamma/hessian) when the outer
+# optimizer fails, rather than throwing. Knitting then continues and only
+# dies later at sim_random with a misleading chol_inner message.
+stop_if_fit_error <- function(fit, label = deparse(substitute(fit))) {
+  err <- fit$details$error
+  if (!is.null(err) && nzchar(err)) {
+    stop(sprintf("adlaplace fit %s failed: %s", label, err), call. = FALSE)
+  }
+  if (is.null(fit$details$hessian$chol_inner) || !length(fit$gamma)) {
+    stop(
+      sprintf(
+        "adlaplace fit %s is missing gamma or details$hessian$chol_inner",
+        label
+      ),
+      call. = FALSE
+    )
+  }
+  invisible(fit)
+}
 ```
 
 
@@ -109,6 +129,7 @@ fit_mgp <- adlaplace(
   verbose = FALSE,
   hessian = vignette_full
 )
+stop_if_fit_error(fit_mgp)
 fit_mgp$par_info
 ```
 
@@ -243,6 +264,7 @@ fit_iwp <- adlaplace(
   verbose = FALSE,
   hessian = vignette_full
 )
+stop_if_fit_error(fit_iwp)
 fit_iwp$par_info
 ```
 
@@ -258,6 +280,7 @@ fit_tiwp <- adlaplace(
   verbose = FALSE,
   hessian = vignette_full
 )
+stop_if_fit_error(fit_tiwp)
 fit_tiwp$par_info
 ```
 
@@ -338,7 +361,7 @@ par(oldpar)
 
 ```{r sensitivity, eval = vignette_full}
 fit_a <- function(a) {
-  adlaplace(
+  fit <- adlaplace(
     c(
       mgp("pm10",
         a = a, knots = pm10_mgp[[1]]@knots,
@@ -352,6 +375,8 @@ fit_a <- function(a) {
     verbose = FALSE,
     hessian = FALSE
   )
+  stop_if_fit_error(fit, label = sprintf("fit_a(a=%s)", a))
+  fit
 }
 fits <- lapply(c(1, 2, Inf), fit_a)
 logliks <- vapply(fits, function(f) as.numeric(stats::logLik(f)), numeric(1))

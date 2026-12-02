@@ -274,14 +274,36 @@ warn_if_inner_status <- function(result) {
     result <- call_inner(rep(0, num_gamma))
   }
   if (outer_laplace_bad(result, length(x_num))) {
-    stop(
-      if (inherits(result, "error")) {
-        conditionMessage(result)
-      } else {
-        "Laplace objective was not finite"
-      },
-      call. = FALSE
-    )
+    # A later trial step (or optimHess probe) can land where the joint density
+    # is non-finite even after a successful evaluation. Aborting with stop()
+    # kills the whole outer optim and leaves the fit without chol_inner.
+    # Once we have at least one finite evaluation, return a large finite
+    # penalty so L-BFGS-B rejects the step and keeps the last good point.
+    had_finite <- isTRUE(is.finite(cache$neg_log_lik)) ||
+      (!is.null(cache$fg_evals) && isTRUE(cache$fg_evals > 0L))
+    err_msg <- if (inherits(result, "error")) {
+      conditionMessage(result)
+    } else {
+      "Laplace objective was not finite"
+    }
+    if (had_finite) {
+      warning(
+        "inner Laplace evaluation failed at a trial outer point (",
+        err_msg, "); returning a large finite penalty",
+        call. = FALSE
+      )
+      n_par <- length(x_num)
+      penalty <- abs(as.numeric(cache$neg_log_lik)[1L])
+      if (!is.finite(penalty)) {
+        penalty <- 0
+      }
+      return(list(
+        neg_log_lik = penalty + 1e6,
+        d_neg_log_lik = rep(0, n_par),
+        inner_opt = list(solution = cache$gamma)
+      ))
+    }
+    stop(err_msg, call. = FALSE)
   }
   warn_if_inner_status(result)
   if (isTRUE(config$verbose)) {
