@@ -231,15 +231,9 @@ create_ad_shard_random_mult <- function(model, config) {
 #' @param gamma Numeric vector of starting values for inner parameters
 #'   (\code{gamma}; length \code{Ngamma}).
 #' @param ad_pack \code{ad_pack} S4 object from \code{\link{ad_pack}}.
-#' @param control List of trust-region control parameters (see \pkg{trustOptim}).
-#' @param deriv Logical; if \code{TRUE}, also return outer gradient/Hessian
-#'   pieces, Cholesky-based quantities, and the profile gradient at the
-#'   inner mode.
-#' @param verbose Logical; if \code{TRUE}, print thread/shard diagnostics.
-#' @param return_hessians Logical; if \code{FALSE} and \code{deriv=TRUE},
-#'   skip converting sparse Hessians / inverses to R Matrix objects and
-#'   return only the scalar objective, \code{inner_opt$solution}, and
-#'   \code{deriv$d_neg_log_lik} (optimizer hot path).
+#' @param control List of trust-region control parameters (see
+NULL
+
 #'
 #' @return A list with \code{log_lik}, \code{neg_log_lik}, \code{parameters},
 #'   \code{full_parameters}, \code{inner_opt}, \code{gradient}
