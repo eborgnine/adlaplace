@@ -17,7 +17,7 @@
 
 #include <cppad/cppad.hpp>
 
-#include "adlaplace/chol_update_impl.hpp"
+#include "adlaplace/chol_update.hpp"
 #include "adlaplace/rviews.hpp"
 #include "adlaplace/takahashi_impl.hpp"
 
