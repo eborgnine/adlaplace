@@ -290,7 +290,12 @@ if (!length(drop_idx)) {
     data = london_drop,
     config = list(
       num_threads = vignette_num_threads,
-      num_shards = fit_num_shards
+      num_shards = fit_num_shards,
+      # Warm-start the inner optimization from the full-data MLE gamma.
+      # On reduced data the default gamma = 0 starting point can give a
+      # non-finite log-density (trustOptim CG-base.h "Function value at
+      # starting point is not finite"), which on Linux aborts the refit.
+      gamma = fit$gamma
     ),
     control = list(
       maxit = fit_maxit,
@@ -520,7 +525,9 @@ if (!length(drop_idx_bac)) {
     data = bacteria_drop,
     config = list(
       num_threads = vignette_num_threads,
-      num_shards = bac_shards
+      num_shards = bac_shards,
+      # Warm-start from the full-data MLE gamma; see refit-drop chunk.
+      gamma = fit_bac$gamma
     ),
     control = list(
       maxit = bac_maxit,
