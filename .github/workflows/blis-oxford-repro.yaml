@@ -1,0 +1,185 @@
+# Reproduce Oxford's Fedora/BLIS CRAN check for adlaplace.
+# Uses r-hub's blis container (Fedora 44, R-devel, serial BLIS 2.0).
+# Track 1: CRAN tarball (Oxford baseline). Track 2: monorepo main.
+name: Oxford BLIS repro
+
+on:
+  workflow_dispatch:
+    inputs:
+      cran_version:
+        description: "CRAN adlaplace version to check as the Oxford baseline"
+        required: true
+        default: "0.7.5"
+        type: string
+      run_main:
+        description: "Also check monorepo adlaplace (main) under BLIS"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  blis-cran-baseline:
+    name: BLIS CRAN ${{ inputs.cran_version }}
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/r-hub/containers/blis:latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      _R_CHECK_TESTS_NLINES_: "0"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      BLIS_NUM_THREADS: "1"
+
+    steps:
+      - name: Verify R is using BLIS
+        run: |
+          Rscript -e '
+            v <- extSoftVersion()
+            cat("R=", R.version.string, "\n", sep = "")
+            cat("BLAS=", v[["BLAS"]], "\n", sep = "")
+            cat("LAPACK=", La_library(), "\n", sep = "")
+            if (!grepl("blis", v[["BLAS"]], ignore.case = TRUE)) {
+              stop("R is not using BLIS: ", v[["BLAS"]])
+            }
+            cat("BLIS preflight OK\n")
+          '
+          R_HOME="$(R RHOME)"
+          if [ -e "$R_HOME/lib/libRblas.so" ]; then
+            echo "libRblas -> $(readlink -f "$R_HOME/lib/libRblas.so" || true)"
+            ldd "$R_HOME/lib/libRblas.so" 2>/dev/null | grep -iE 'blis|blas|lapack' || true
+          fi
+
+      - name: Download CRAN tarball
+        run: |
+          set -euo pipefail
+          VER="${{ inputs.cran_version }}"
+          mkdir -p .ci-check/blis-cran
+          curl -fsSL "https://cran.r-project.org/src/contrib/adlaplace_${VER}.tar.gz" \
+            -o "adlaplace_${VER}.tar.gz" \
+            || curl -fsSL "https://cran.r-project.org/src/contrib/Archive/adlaplace/adlaplace_${VER}.tar.gz" \
+            -o "adlaplace_${VER}.tar.gz"
+          ls -la "adlaplace_${VER}.tar.gz"
+
+      - name: Install dependencies
+        run: |
+          VER="${{ inputs.cran_version }}"
+          Rscript -e "
+            install.packages('pak', repos = 'https://cloud.r-project.org')
+            pak::pak(
+              c(
+                paste0('deps::./adlaplace_', '${{ inputs.cran_version }}', '.tar.gz'),
+                'any::rcmdcheck',
+                'any::testthat',
+                'any::trustOptim',
+                'any::data.table',
+                'any::mgcv',
+                'any::knitr',
+                'any::rmarkdown'
+              ),
+              dependencies = TRUE
+            )
+          "
+
+      - name: R CMD check CRAN baseline
+        run: |
+          set -euo pipefail
+          VER="${{ inputs.cran_version }}"
+          set +e
+          R CMD check --no-manual --no-stop-on-test-error \
+            -o .ci-check/blis-cran \
+            "adlaplace_${VER}.tar.gz"
+          ec=$?
+          set -e
+          echo "==== 00check.log (tail) ===="
+          tail -n 160 ".ci-check/blis-cran/adlaplace.Rcheck/00check.log" || true
+          if grep -qE 'Status: .*ERROR' ".ci-check/blis-cran/adlaplace.Rcheck/00check.log"; then
+            echo "CRAN baseline has ERROR under BLIS"
+            exit 1
+          fi
+          exit "$ec"
+
+      - name: Upload CRAN BLIS check logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blis-repro-cran-${{ inputs.cran_version }}
+          path: .ci-check
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+
+  blis-main:
+    name: BLIS monorepo main
+    if: ${{ inputs.run_main }}
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/r-hub/containers/blis:latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      _R_CHECK_TESTS_NLINES_: "0"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "1"
+      BLIS_NUM_THREADS: "1"
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Verify R is using BLIS
+        run: |
+          Rscript -e '
+            v <- extSoftVersion()
+            cat("R=", R.version.string, "\n", sep = "")
+            cat("BLAS=", v[["BLAS"]], "\n", sep = "")
+            cat("LAPACK=", La_library(), "\n", sep = "")
+            if (!grepl("blis", v[["BLAS"]], ignore.case = TRUE)) {
+              stop("R is not using BLIS: ", v[["BLAS"]])
+            }
+            cat("BLIS preflight OK\n")
+          '
+
+      - name: Ensure configure scripts are executable
+        run: |
+          find . -maxdepth 2 \( -name configure -o -name cleanup \) -type f -exec chmod +x {} +
+
+      - name: Install dependencies
+        run: |
+          Rscript -e "install.packages('pak', repos = 'https://cloud.r-project.org')"
+          Rscript .github/scripts/install-cran-deps.R RCppAD adlaplace
+
+      - name: Build and install local packages
+        run: |
+          bash .github/scripts/install-local-pkg.sh RCppAD
+          bash .github/scripts/install-local-pkg.sh adlaplace
+
+      - name: R CMD check monorepo adlaplace
+        run: |
+          set -euo pipefail
+          mkdir -p .ci-check/blis-main
+          R CMD build adlaplace --no-manual --compact-vignettes=gs+qpdf
+          TARBALL=$(ls -t adlaplace_*.tar.gz | head -n1)
+          set +e
+          R CMD check --no-manual --no-stop-on-test-error \
+            -o .ci-check/blis-main \
+            "$TARBALL"
+          ec=$?
+          set -e
+          echo "==== 00check.log (tail) ===="
+          tail -n 160 ".ci-check/blis-main/adlaplace.Rcheck/00check.log" || true
+          if grep -qE 'Status: .*ERROR' ".ci-check/blis-main/adlaplace.Rcheck/00check.log"; then
+            echo "main has ERROR under BLIS"
+            exit 1
+          fi
+          exit "$ec"
+
+      - name: Upload main BLIS check logs
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: blis-repro-main
+          path: .ci-check
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
