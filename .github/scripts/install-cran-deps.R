@@ -75,13 +75,22 @@ if (identical(Sys.info()[["sysname"]], "Darwin")) {
 # adlaplaceFem needs geostatsp newer than CRAN. Use the package-specific
 # R-universe repo so other CRAN packages (terra, ...) stay on CRAN binaries.
 # clang-UBSAN sets ADL_SKIP_RUNIVERSE=true: that image's R is libc++ and
-# instrumented, so an r-universe binary is the wrong ABI. The loaloa vignette
-# skips geostatsp when it is not installed.
+# instrumented, so an r-universe binary is the wrong ABI. The same image
+# cannot load terra: it compiles against libc++ while Ubuntu libgdal is
+# libstdc++, and mapmisc would pull terra back in. The loaloa vignette and
+# fem tests skip these when they are not installed. The job sets
+# _R_CHECK_FORCE_SUGGESTS_=false so the absence is not a check failure.
 runiverse_geostatsp <- "https://eborgnine.r-universe.dev/geostatsp"
 skip_runiverse <- identical(Sys.getenv("ADL_SKIP_RUNIVERSE", ""), "true")
-if ("geostatsp" %in% pkgs && skip_runiverse) {
-  message("Skipping geostatsp (ADL_SKIP_RUNIVERSE=true)")
-  pkgs <- setdiff(pkgs, "geostatsp")
+if (skip_runiverse) {
+  skip_abi <- intersect(pkgs, c("geostatsp", "terra", "mapmisc"))
+  if (length(skip_abi)) {
+    message(
+      "Skipping ", paste(skip_abi, collapse = ", "),
+      " (ADL_SKIP_RUNIVERSE=true)"
+    )
+    pkgs <- setdiff(pkgs, skip_abi)
+  }
 } else if ("geostatsp" %in% pkgs) {
   message("Installing geostatsp from R-universe: ", runiverse_geostatsp)
   old_repos <- getOption("repos")

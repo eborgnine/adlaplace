@@ -403,6 +403,9 @@ jobs:
       # the job from the logs. Replaces the image default, so keep the stack trace.
       UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=0
       ADL_SKIP_RUNIVERSE: "true"
+      # terra/mapmisc/geostatsp are not installed on this image (libc++ vs
+      # libgdal). A missing Suggests must not fail the check.
+      _R_CHECK_FORCE_SUGGESTS_: "false"
       OMP_NUM_THREADS: "2"
     defaults:
       run:
