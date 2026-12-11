@@ -32,11 +32,31 @@ knitr::opts_chunk$set(
 )
 library(adlaplace)
 library(adlaplaceFem)
-if (file.exists("vignette_full.R")) {
-  source("vignette_full.R", local = TRUE)
-} else {
-  vignette_full <- TRUE
-  vignette_num_threads <- 8L
+# Same switch as adlaplace/vignettes/vignette_full.R. Fem cleanup removes
+# vignettes/*.R, so keep the logic inline rather than sourcing a helper.
+vignette_full <- identical(Sys.getenv("NOT_CRAN"), "true") ||
+  !nzchar(Sys.getenv("_R_CHECK_PACKAGE_NAME_"))
+vignette_num_threads <- {
+  raw <- Sys.getenv("ADLAPLACE_VIGNETTE_NUM_THREADS", unset = "")
+  if (!nzchar(raw)) {
+    2L
+  } else {
+    nt <- suppressWarnings(as.integer(raw))
+    if (is.na(nt) || nt < 1L) {
+      stop(
+        "ADLAPLACE_VIGNETTE_NUM_THREADS must be a positive integer, got: ",
+        raw,
+        call. = FALSE
+      )
+    }
+    nt
+  }
+}
+if (!vignette_full) {
+  message(
+    "Abbreviated vignette for R CMD check; full HTML at ",
+    "https://eborgnine.github.io/adlaplace/"
+  )
 }
 fit_num_shards <- if (vignette_full) 200L else 4L
 fit_maxit <- if (vignette_full) 200L else 10L
