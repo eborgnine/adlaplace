@@ -9,6 +9,7 @@
 #   - macOS with Homebrew libomp (plain)
 #   - Windows (plain)
 #   - Ubuntu CRAN-like (plain; installs INLA before adlaplaceFem)
+#   - clang-UBSAN: r-hub clang-ubsan image (CRAN's clang UndefinedBehaviorSanitizer check)
 #   - deploy-docs: GitHub Pages from ubuntu-built vignette HTML (_site/)
 # Check output goes under .ci-check/ (never inside package source trees).
 on:
@@ -380,6 +381,87 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+
+  # CRAN clang-UBSAN (https://www.stats.ox.ac.uk/pub/bdr/memtests/clang-UBSAN/):
+  # R-devel, clang, -fsanitize=undefined, full R CMD check including vignettes.
+  # r-hub's clang-ubsan image is that check on Ubuntu with libc++. Its default
+  # r-check uses --extra-arch, which skips vignette rebuilds; the published
+  # adlaplace finding is in build_vignettes.log, so this job runs a full check.
+  # Sanitizer reports do not change R CMD check's status. The script fails the
+  # job when a runtime error is present. Does not gate deploy-docs.
+  clang-ubsan:
+    name: clang-UBSAN
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    container:
+      image: ghcr.io/r-hub/containers/clang-ubsan:latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      _R_CHECK_TESTS_NLINES_: "0"
+      _R_CHECK_VIGNETTES_NLINES_: "0"
+      # Recover and keep going, as the Oxford clang-UBSAN R does, then fail
+      # the job from the logs. Replaces the image default, so keep the stack trace.
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=0
+      ADL_SKIP_RUNIVERSE: "true"
+      OMP_NUM_THREADS: "2"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install pandoc
+        run: |
+          if ! command -v pandoc >/dev/null 2>&1; then
+            apt-get update
+            apt-get install -y --no-install-recommends pandoc
+          fi
+          pandoc -v | head -n 1
+
+      - name: Confirm this R instruments packages with UndefinedBehaviorSanitizer
+        run: |
+          set -euo pipefail
+          Rscript -e 'cat(R.version.string, "\n")'
+          echo "CXX=$(R CMD config CXX)"
+          echo "CXXFLAGS=$(R CMD config CXXFLAGS)"
+          makeconf="$(R RHOME)/etc/Makeconf"
+          grep -E 'fsanitize=undefined' "$makeconf"
+          tmp=$(mktemp -d)
+          printf '%s\n' '#include <omp.h>' 'int main() { return omp_get_max_threads() >= 1 ? 0 : 1; }' >"$tmp/omp.cpp"
+          cxx=$(R CMD config CXX)
+          cxxflags=$(R CMD config CXXFLAGS)
+          # CXX itself carries -fsanitize=undefined on this image, so it is several words.
+          if $cxx $cxxflags -fopenmp "$tmp/omp.cpp" -o "$tmp/omp"; then
+            echo "OpenMP probe: enabled"
+          else
+            echo "OpenMP probe: compiler rejected -fopenmp; configure will build serial code"
+          fi
+          rm -rf "$tmp"
+
+      - name: Ensure configure/cleanup are executable
+        run: |
+          find . -maxdepth 2 \( -name configure -o -name cleanup -o -name configure.win -o -name cleanup.win \) \
+            -type f -exec chmod +x {} +
+
+      - name: Install CRAN dependencies
+        run: Rscript .github/scripts/install-cran-deps.R
+
+      - name: Check packages under clang UBSAN
+        run: bash .github/scripts/ubsan-check-packages.sh .ci-check/ubsan
+
+      - name: Dump .ci-check logs
+        if: failure()
+        run: bash .github/scripts/dump-ci-check-logs.sh .ci-check/ubsan
+
+      - name: Upload clang-UBSAN check logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-check-clang-ubsan
+          path: ${{ github.workspace }}/.ci-check/ubsan
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
 
   deploy-docs:
     name: Deploy vignette site

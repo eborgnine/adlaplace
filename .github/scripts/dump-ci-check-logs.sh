@@ -15,7 +15,7 @@ echo
 
 for rcheck in $(find "$root" -type d -name '*.Rcheck' | sort); do
   echo "===== $rcheck ====="
-  for f in 00check.log 00install.out 00check-diff.log; do
+  for f in 00check.log 00install.out 00check-diff.log build_vignettes.log; do
     path="$rcheck/$f"
     if [ -f "$path" ]; then
       echo "----- $f -----"

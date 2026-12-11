@@ -24,4 +24,9 @@ if [ -z "$tarball" ] || [ ! -f "$tarball" ]; then
 fi
 
 R CMD INSTALL "$tarball"
-rm -f "$tarball"
+# clang-UBSAN checks the same tarball it just installed (ADL_KEEP_TARBALL=1).
+if [ "${ADL_KEEP_TARBALL:-}" = "1" ]; then
+  echo "keeping $tarball"
+else
+  rm -f "$tarball"
+fi

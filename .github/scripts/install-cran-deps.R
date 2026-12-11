@@ -74,8 +74,15 @@ if (identical(Sys.info()[["sysname"]], "Darwin")) {
 
 # adlaplaceFem needs geostatsp newer than CRAN. Use the package-specific
 # R-universe repo so other CRAN packages (terra, ...) stay on CRAN binaries.
+# clang-UBSAN sets ADL_SKIP_RUNIVERSE=true: that image's R is libc++ and
+# instrumented, so an r-universe binary is the wrong ABI. The loaloa vignette
+# skips geostatsp when it is not installed.
 runiverse_geostatsp <- "https://eborgnine.r-universe.dev/geostatsp"
-if ("geostatsp" %in% pkgs) {
+skip_runiverse <- identical(Sys.getenv("ADL_SKIP_RUNIVERSE", ""), "true")
+if ("geostatsp" %in% pkgs && skip_runiverse) {
+  message("Skipping geostatsp (ADL_SKIP_RUNIVERSE=true)")
+  pkgs <- setdiff(pkgs, "geostatsp")
+} else if ("geostatsp" %in% pkgs) {
   message("Installing geostatsp from R-universe: ", runiverse_geostatsp)
   old_repos <- getOption("repos")
   options(repos = c(geostatsp = runiverse_geostatsp, old_repos))
