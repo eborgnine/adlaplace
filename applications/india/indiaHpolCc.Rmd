@@ -12,40 +12,134 @@ header-includes:
     ```
 ---
 
-Time-stratified case-crossover for Indian grid-cell mortality with
-population-weighted PM$_{2.5}$ and temperature. Strata are cell $\times$
-eco-region $\times$ year–week3–day-of-week. The conditional likelihood is a
-Dirichlet-multinomial with estimated overdispersion. Exposure–response uses
-hierarchical IWP (`hiwp`) smooths of order 2 on $\sqrt{\mathrm{PM}_{2.5}}$ and
-order 3 on temperature/10, each grouped by eco-region.
+Time-stratified case-crossover for Indian grid-cell mortality, with
+population-weighted PM$_{2.5}$ and temperature. Each stratum is one grid cell
+in one agro-ecological region, in one year, in one 3-week block, on one
+day of the week. Deaths in a stratum are a Dirichlet-multinomial, so the
+stratum total drops out of the conditional likelihood and the overdispersion
+is estimated.
 
-Fitting never runs during knit: the `fit` chunk is `eval=FALSE`. Rendering
-loads a successful fit cache when present (`analysis_cache/res_hiwp_pm_temp.rds`).
+The exposure-response is an integrated Wiener process. There is one common
+curve, and each eco-region has its own deviation from that curve
+(`hiwp` in adlaplaceHgp). PM$_{2.5}$ enters as $\sqrt{\mathrm{PM}_{2.5}}$
+with order 2, centred at 8. Temperature enters as degrees Celsius divided
+by 10, with order 3, centred at 25°C. Day of month is a fixed effect, with
+day 1 as the reference; the last day of each month shares one coefficient,
+and 1 January has its own.
+
+Fitting is separate from rendering. Run the `fit` chunk in an interactive
+session; it writes `analysis_cache/res_hiwp_pm_temp.rds`. Knitting loads
+that file and rebuilds the curves from the Laplace approximation.
 
 ```{r setup, include=FALSE}
+library(adlaplace)
+library(adlaplaceHgp)
+
 knitr::knit_hooks$set(margins = Pmisc::hook_plot_margins)
 knitr::knit_hooks$set(plot = knitr::hook_plot_tex)
-
 knitr::opts_chunk$set(
-  echo = FALSE, prompt = TRUE, comment = NA,
+  echo = FALSE, comment = NA,
   dev = "pdf", margins = 1, fig.cap = " ", fig.pos = "hp",
-  fig.path = file.path("figure", "moreBayes", ""),
-  fig.width = 5, fig.height = 5,
-  tidy = TRUE, tidy.opts = list(indent = 2, width.cutoff = 45)
+  fig.path = "figure/moreBayes",
+  fig.width = 5, fig.height = 5
 )
 
 options(width = 80)
 dir.create("analysis_cache", showWarnings = FALSE)
 fit_rds <- "analysis_cache/res_hiwp_pm_temp.rds"
-deaths_rds <- "deaths.RData"
+
+# Chunk options below are evaluated even when the chunk itself is skipped.
+has_fit <- FALSE
+has_curves <- FALSE
+curves_ok <- FALSE
+regions <- character(0)
+global_panels <- data.frame(
+  var = character(),
+  type = character(),
+  subcap = character(),
+  stringsAsFactors = FALSE
+)
 ```
 
 ```{r dirs, include=FALSE}
-s_store_dir <- c("/store/patrick/copernicus/agg", "~/Downloads/agg")
-store_dir <- s_store_dir[file.exists(path.expand(s_store_dir))][1]
+store_dir <- c("/store/patrick/copernicus/agg", "~/Downloads/agg")
+store_dir <- store_dir[file.exists(path.expand(store_dir))][1]
 has_store <- !is.na(store_dir) && nzchar(store_dir)
-has_deaths <- file.exists(deaths_rds)
-has_fit <- file.exists(fit_rds)
+```
+
+## Exposure file
+
+Death counts stay with us. The exposure contribution is two objects that share one set of cell ids.
+
+The raster is a single longitude–latitude layer (`EPSG:4326`). The number stored in a grid cell is that cell's id. Cells with no id are `NA`. The exposure table is already limited to cells inside India, so we do not clip it to a national boundary.
+
+The table has one row per cell and day, with columns `cell`, `date`, `pm`, and `temperature`. `cell` is the id written in the raster. `date` is a calendar date. `pm` is PM$_{2.5}$ in µg/m$^3$. `temperature` is degrees Celsius.
+
+The analysis merges on `cell` and `date`, and keeps a row only when both sides have it. A death on a day with no exposure is dropped. An exposure for a cell-day that has no death row is not added. Ids are matched as text, so the raster value `101` and the table value `"101"` are the same cell.
+
+The chunk uses invented death counts. The merge is the one used for the real file.
+
+```{r exposure_merge, echo=TRUE}
+library(terra)
+library(data.table)
+
+cell_raster <- rast(
+  nrows = 2, ncols = 3,
+  xmin = 77, xmax = 77.75,
+  ymin = 28, ymax = 28.5,
+  crs = "EPSG:4326"
+)
+values(cell_raster) <- c(101, 102, NA, 103, 104, 105)
+names(cell_raster) <- "cell"
+
+knitr::kable(
+  as.data.frame(cell_raster, xy = TRUE, na.rm = FALSE),
+  digits = 3,
+  caption = "Raster cells. The cell column is the id. NA is not an analysis cell."
+)
+
+exposures <- data.table(
+  cell = c(101, 101, 102, 102, 104),
+  date = as.Date(c(
+    "2006-01-02", "2006-01-03",
+    "2006-01-02", "2006-01-03",
+    "2006-01-02"
+  )),
+  pm = c(48, 55, 30, 33, 80),
+  temperature = c(12.4, 13.1, 14.0, 13.6, 18.2)
+)
+exposures[, cell := as.character(cell)]
+stopifnot(all(
+  exposures$cell %in% as.character(na.omit(values(cell_raster)))
+))
+
+# Stand-in counts with the same keys as the death file. 104 on 4 January
+# has a count and no exposure row.
+deaths_example <- data.table(
+  cell = as.character(c(101, 101, 104, 104)),
+  date = as.Date(c(
+    "2006-01-02", "2006-01-03",
+    "2006-01-02", "2006-01-04"
+  )),
+  medical = c(1, 0, 2, 1)
+)
+
+knitr::kable(exposures, digits = 1, caption = "Exposure table.")
+knitr::kable(
+  deaths_example,
+  caption = "Invented death counts, used only to show the merge."
+)
+
+knitr::kable(
+  merge(
+    deaths_example,
+    exposures[, .(cell, date, pm, temperature)],
+    by = c("cell", "date"),
+    all = FALSE
+  ),
+  digits = 1,
+  caption = "Inner join on cell and date. Cell 102 has exposure and no death row, so it is absent. Cell 104 on 4 January has a death and no exposure, so it is absent."
+)
 ```
 
 ```{r ecoRegionData, eval=isTRUE(has_store)}
@@ -72,19 +166,16 @@ india_eco_regions$col <- rep_len(
 ```
 
 ```{r worldPopByRegion, cache=TRUE, eval=isTRUE(has_store)}
-year <- 2020
 dir.create("data/gpw", recursive = TRUE, showWarnings = FALSE)
 
-pop_density <- geodata::population(year, res = 5, path = "data/gpw")
+pop_density <- geodata::population(2020, res = 5, path = "data/gpw")
 eco <- terra::project(india_eco_regions, terra::crs(pop_density))
 pop_density_india_eco <- terra::mask(terra::crop(pop_density, eco), eco)
-cell_area_km2 <- terra::cellSize(pop_density_india_eco, unit = "km")
-pop_count <- pop_density_india_eco * cell_area_km2
-eco_pop <- terra::extract(
-  pop_count, eco,
+eco$gpw_2020 <- terra::extract(
+  pop_density_india_eco * terra::cellSize(pop_density_india_eco, unit = "km"),
+  eco,
   fun = sum, na.rm = TRUE, exact = TRUE
-)
-eco$gpw_2020 <- eco_pop[, 2]
+)[, 2]
 eco_pop_df <- data.frame(
   objectid = eco$objectid,
   physio_reg = eco$physio_reg,
@@ -98,7 +189,7 @@ eco_weights <- stats::setNames(
 ```
 
 ```{r deaths_data, eval=FALSE}
-# Manually execute to rebuild deaths.RData from the store RDS.
+# Rebuild deaths.RData from the store. Run this by hand, then the fit chunk.
 stopifnot(isTRUE(has_store))
 deaths <- data.table::as.data.table(
   readRDS(file.path(store_dir, "indiaCC.rds"))
@@ -109,110 +200,129 @@ data.table::setnames(
   new = c("eco_region", "year_week3_dow"),
   skip_absent = TRUE
 )
+
+# Smooths are on these scales. PM is capped at 1000 before the square root.
+# Temperature is floored at -5 C and then divided by 10.
 deaths$sqrt_pm <- sqrt(pmin(deaths$pm, 1000))
 deaths$temp_div10 <- pmax(deaths$temp, -5) / 10
+
+# Day-of-month contrasts. The last calendar day of every month is coded 31,
+# and 1 January is coded 0. Level "1" is first so it is the reference class.
 deaths$dom <- as.numeric(format(deaths$date, "%d"))
 deaths[deaths$dom == Hmisc::monthDays(deaths$date), "dom"] <- 31
 deaths[format(deaths$date, "%m%d") == "0101", "dom"] <- 0
-deaths$dom <- droplevels(relevel(factor(deaths$dom), "1"))
-deaths$eco_region <- factor(as.character(deaths$eco_region))
-save(deaths, file = deaths_rds)
+deaths$dom <- factor(
+  as.character(deaths$dom),
+  levels = c("1", "0", as.character(2:31))
+)
+
+deaths$eco_region <- factor(
+  as.character(deaths$eco_region),
+  levels = as.character(sort(unique(as.integer(deaths$eco_region))))
+)
+save(deaths, file = "deaths.RData")
 ```
 
-```{r formula_factory, include=FALSE}
-# Inits/parscale from the first fit (par_info). Theta parscale is on the
-# log-SD scale used by optim. Hierarchical SDs that sat at 1e-5/1e-6 are
-# restarted at 1e-3 (the start from which temp_div10_iwp did move).
-formula_lhs <- adlaplace::dirichlet_multinom(
-  "medical",
-  by = c("cell", "eco_region", "year_week3_dow"),
-  init = 0.35,
-  parscale = 0.5
-)
-# Day-of-month MLEs vs reference day 1 (levels 0, 2, ..., 31).
-dom_init <- c(
-  0.336, -0.070, -0.095, -0.164, -0.021, -0.116, -0.146, -0.106,
-  -0.210, 0.277, -0.193, -0.002, -0.142, -0.110, 0.185, -0.131,
-  -0.063, -0.036, -0.193, 0.122, -0.196, -0.209, -0.271, -0.150,
-  -0.060, -0.191, -0.201, -0.109, -0.272, -0.185, -0.005
-)
-formula_rhs <- c(
-  adlaplace::linear("dom", init = dom_init, parscale = 0.1),
-  # Global smooths use their own init; hiwp() is the regional deviation.
-  adlaplace::iwp(
-    "sqrt_pm",
-    p = 2,
-    ref_value = 8,
-    knots = seq(0, 32, by = 2),
-    init = 1.2e-3,
-    parscale = 0.2,
-    lower = 1e-12
-  ),
-  adlaplaceHgp::hiwp(
-    "sqrt_pm",
-    p = 2,
-    ref_value = 8,
-    knots = seq(0, 32, by = 2),
-    by = "eco_region",
-    init = 1e-3,
-    parscale = 1,
-    lower = 1e-12,
-    slope_init = 1e-3,
-    slope_parscale = 1,
-    slope_lower = 1e-12,
-    include_global = FALSE
-  ),
-  adlaplace::iwp(
-    "temp_div10",
-    p = 3,
-    ref_value = 25 / 10,
-    knots = seq(-5, 42.5, by = 2.5) / 10,
-    init = 0.84,
-    parscale = 0.5,
-    lower = 1e-12
-  ),
-  adlaplaceHgp::hiwp(
-    "temp_div10",
-    p = 3,
-    ref_value = 25 / 10,
-    knots = seq(-5, 42.5, by = 2.5) / 10,
-    by = "eco_region",
-    init = 1e-3,
-    parscale = 1,
-    lower = 1e-12,
-    slope_init = c(1e-3, 1e-3),
-    slope_parscale = c(1, 1),
-    slope_lower = 1e-12,
-    include_global = FALSE
-  )
-)
-cc_formula <- c(formula_lhs, formula_rhs)
-```
+Each exposure is one `hiwp()` call. The constructor adds the common curve
+and its boundary polynomial, then the regional deviation and the regional
+slopes. `init` is the starting standard deviation for both the common curve
+and the regional deviation. `slope_init` is the regional boundary.
+Inside a formula, the first unnamed argument of each term is a column name.
+`by` has to be a quoted column name. `levels` is the `region_levels` vector
+created above.
 
+Day-of-month starting values are in level order after the reference day is
+dropped: day 0, then days 2 through 31. Standard deviations are optimized on
+the log scale; `init` is on the natural scale and `parscale` is the `optim`
+step size on the log scale. These starts come from an earlier fit of the
+same model.
+
+The model uses these columns. `cell` and `eco_region` identify the grid cell and agro-ecological region. `date` is the day. `medical` is the death count. `sqrt_pm` and `temp_div10` are the exposures.
+
+```{r deaths_head, eval=file.exists("deaths.RData")}
+library(data.table)
+load("deaths.RData")
+knitr::kable(
+  data.table::setnames(
+    deaths[1:5, .(
+      cell, eco_region, date,
+      medical, sqrt_pm, temp_div10
+    )],
+    c("cell", "eco region", "date", "medical", "sqrt pm", "temp div10")
+  ),
+  digits = 2
+)
+```
 
 ```{r fit, eval=FALSE}
-# Manually execute to fit / refresh analysis_cache/res_hiwp_pm_temp.rds.
-stopifnot(file.exists(deaths_rds))
-load(deaths_rds)
-deaths <- data.table::as.data.table(deaths)
-deaths[, eco_region := factor(as.character(eco_region))]
+library(data.table)
+library(adlaplace)
+library(adlaplaceHgp)
+
+fit_rds <- "analysis_cache/res_hiwp_pm_temp.rds"
+load("deaths.RData")
+deaths <- as.data.table(deaths)
+region_levels <- as.character(sort(unique(as.integer(as.character(deaths$eco_region)))))
+deaths[, eco_region := factor(as.character(eco_region), levels = region_levels)]
+deaths[, dom := factor(as.character(dom), levels = c("1", "0", as.character(2:31)))]
 
 n_threads <- parallel::detectCores()
 if (is.na(n_threads) || n_threads < 1L) {
   n_threads <- 1L
 }
-n_shards <- as.integer(
-  min(1e4L, max(100L, data.table::uniqueN(deaths$cell)))
-)
+# One shard per grid cell, with a floor and a cap. Case-crossover strata
+# stay intact because the Dirichlet-multinomial term supplies an elgm matrix.
+n_shards <- as.integer(min(10000L, max(100L, uniqueN(deaths$cell))))
+
 message(
   sprintf(
-    "fitting medical N=%d threads=%d shards=%d -> %s",
+    "fitting medical  N=%d  threads=%d  shards=%d  -> %s",
     nrow(deaths), n_threads, n_shards, fit_rds
   )
 )
 
-fit <- adlaplace::adlaplace(
-  formula = cc_formula,
+fit <- adlaplace(
+  formula = dirichlet_multinom(
+    medical,
+    by = c("cell", "eco_region", "year_week3_dow"),
+    init = 0.35,
+    parscale = 0.5
+  ) ~ 0 + linear(
+    dom,
+    init = c(
+      0.336, -0.070, -0.095, -0.164, -0.021, -0.116, -0.146, -0.106,
+      -0.210, 0.277, -0.193, -0.002, -0.142, -0.110, 0.185, -0.131,
+      -0.063, -0.036, -0.193, 0.122, -0.196, -0.209, -0.271, -0.150,
+      -0.060, -0.191, -0.201, -0.109, -0.272, -0.185, -0.005
+    ),
+    parscale = 0.1
+  ) + hiwp(
+    sqrt_pm,
+    p = 2,
+    ref_value = 8,
+    knots = seq(0, 32, by = 2),
+    by = "eco_region",
+    levels = region_levels,
+    init = 1.2e-3,
+    parscale = 0.2,
+    lower = 1e-12,
+    slope_init = 1e-3,
+    slope_parscale = 1,
+    slope_lower = 1e-12
+  ) + hiwp(
+    temp_div10,
+    p = 3,
+    ref_value = 2.5,
+    knots = seq(-5, 42.5, by = 2.5) / 10,
+    by = "eco_region",
+    levels = region_levels,
+    init = 0.84,
+    parscale = 0.5,
+    lower = 1e-12,
+    slope_init = 1e-3,
+    slope_parscale = 1,
+    slope_lower = 1e-12
+  ),
   data = deaths,
   config = list(
     reorder_shards = "none",
@@ -230,201 +340,99 @@ fit <- adlaplace::adlaplace(
   verbose = FALSE
 )
 
-if (!is.null(fit$details) && !is.null(fit$model_data)) {
-  wts <- if (exists("eco_weights")) eco_weights else NULL
-  fit$sample <- tryCatch(
-    adlaplaceHgp::cond_sim_iwp(
-      fit = fit$details,
-      model_data = fit$model_data,
-      n = 500L,
-      weights = wts
-    ),
-    error = function(e) {
-      message("cond_sim_iwp failed: ", conditionMessage(e))
-      NULL
-    }
-  )
-}
-fit_ok <- is.null(fit$details$error) &&
-  !is.null(fit$par_info) &&
-  all(is.finite(fit$par_info$mle_internal))
-if (!fit_ok) {
-  message(
-    "WARNING: outer fit did not produce finite MLEs",
-    if (!is.null(fit$details$error)) paste0(": ", fit$details$error) else "",
-    "; not overwriting ", fit_rds
-  )
-} else {
-  fit_save <- fit
-  fit_save$ad_pack <- NULL
+if (is.null(fit$details$error) && all(is.finite(fit$par_info$mle))) {
+  # The figures need the term objects (knots, region levels), the random-effect
+  # mode, and the inner Cholesky factor. The observation design, the raw
+  # data, and the AD tapes are what make this object large.
+  fit$ad_pack <- NULL
+  fit$cache <- NULL
+  fit$config$obs_groups <- NULL
+  fit$model_data$observations <- NULL
+  fit$model_data$parameters <- NULL
+  fit$model_data$random <- NULL
+  fit$model_data$term_data$A <- NULL
+  fit$model_data$term_data$X <- NULL
+  fit$model_data$term_data$y <- NULL
+  fit$model_data$term_data$data <- NULL
+  fit$model_data$term_data$elgm_matrix <- NULL
   dir.create("analysis_cache", showWarnings = FALSE)
-  saveRDS(fit_save, fit_rds)
+  saveRDS(fit, fit_rds)
+  message("saved ", fit_rds)
+} else {
   message(
-    "saved: ", fit_rds,
-    if (is.null(fit$sample$sim)) " (no sample yet)" else " (with sample)"
+    "outer fit did not produce finite MLEs",
+    if (!is.null(fit$details$error)) paste0(": ", fit$details$error) else ""
   )
-  rm(fit_save)
 }
 ```
-
-
 
 ```{r load_cache, include=FALSE}
-res <- NULL
+fit <- NULL
 if (file.exists(fit_rds)) {
-  message("loading: ", fit_rds)
-  obj <- readRDS(fit_rds)
-  mle_ok <- !is.null(obj$par_info) && (
-    any(is.finite(obj$par_info$mle_internal)) ||
-      any(is.finite(obj$par_info$mle))
-  )
-  if (isTRUE(mle_ok)) {
-    res <- obj
-    message("accepted: ", fit_rds)
-  } else {
-    message("skipping unusable cache (no finite MLE): ", fit_rds)
+  message("loading ", fit_rds)
+  fit <- readRDS(fit_rds)
+  has_fit <- inherits(fit, "adlaplace_fit") &&
+    !is.null(fit$par_info) &&
+    any(is.finite(fit$par_info$mle))
+  has_curves <- has_fit &&
+    !is.null(fit$gamma) &&
+    !is.null(fit$details$hessian$chol_inner) &&
+    !is.null(fit$model_data$terms)
+  if (has_fit) {
+    message("loaded fit from ", fit_rds)
   }
 }
-if (is.null(res)) {
-  message("no usable fit cache; figures/tables will leave gaps")
-}
-
-# Knit does not refit, but exposure-response figures need cond_sim draws.
-if (
-  !is.null(res) && is.null(res$sample$sim) &&
-    !is.null(res$details) && !is.null(res$model_data)
-) {
-  wts <- if (exists("eco_weights")) eco_weights else NULL
-  message("cache has no sample; running cond_sim_iwp")
-  res$sample <- tryCatch(
-    adlaplaceHgp::cond_sim_iwp(
-      fit = res$details,
-      model_data = res$model_data,
-      n = 500L,
-      weights = wts
-    ),
-    error = function(e) {
-      message("cond_sim_iwp failed: ", conditionMessage(e))
-      NULL
-    }
-  )
-  if (!is.null(res$sample$sim)) {
-    saveRDS(res, fit_rds)
-    message("saved sample into ", fit_rds)
-  }
-}
-
-has_sample <- !is.null(res$sample$sim)
-s_var <- if (has_sample) names(res$sample$sim) else character(0)
-s_var_names <- c(temp_div10 = "temperature", sqrt_pm = "PM2.5")
-# Placeholders so knitr fig.subcap / fig.cap options always resolve
-# even when sample caches are missing (eval=FALSE still evaluates options).
-for_global <- data.frame(
-  var = character(0),
-  type = character(0),
-  var_name = character(0),
-  subcap = character(0),
-  stringsAsFactors = FALSE
-)
-d_var <- character(0)
-s_group <- character(0)
-the_x_lim <- list(temp_div10 = c(4, 38), sqrt_pm = c(0, 440))
-the_y_lim <- list(temp_div10 = c(-4, 45), sqrt_pm = c(-4, 11))
-
-sample_x <- function(d_var) {
-  x_here <- res$sample$x[[d_var]]
-  if (is.data.frame(x_here) || (is.list(x_here) && !is.numeric(x_here))) {
-    x_here <- x_here[[1]]
-  }
-  x_here <- as.numeric(x_here)
-  if (grepl("sqrt", d_var)) {
-    x_here <- x_here^2
-  }
-  if (grepl("div10", d_var)) {
-    x_here <- x_here * 10
-  }
-  x_here
+if (!has_fit) {
+  message("no usable fit at ", fit_rds, "; run the fit chunk, then knit again")
 }
 ```
 
-```{r par_table, eval=(!is.null(res)), results='asis'}
-# Parameter MLEs (Mexico-style Pmisc::mdTable via canexposure::theta_table logic).
-theta_table <- res$par_info[, intersect(names(res$par_info), c("label", "mle", "mle_internal", "init"))]
-theta_table <- theta_table[grep("dom", theta_table$label, invert = TRUE), ]
+```{r fit_summary, eval=isTRUE(has_fit), results='asis'}
+cat(
+  "Laplace-approximate log-likelihood ",
+  format(fit$details$log_lik, digits = 8),
+  ". Convergence code ", fit$details$outer_opt$convergence,
+  ". ", format(fit$nobs, big.mark = ","), " observations and ",
+  format(length(fit$gamma), big.mark = ","), " random-effect coefficients.\n\n",
+  sep = ""
+)
+
+# Day-of-month coefficients are plotted on their own. What remains is the
+# Dirichlet-multinomial overdispersion and the IWP standard deviations,
+# on the natural scale.
+theta_table <- fit$par_info[
+  !grepl("^dom_linear_", fit$par_info$label),
+  c("label", "mle", "init")
+]
+theta_table$label <- gsub("_", " ", theta_table$label, fixed = TRUE)
 rownames(theta_table) <- NULL
-colnames(theta_table) <- gsub("_", " ", colnames(theta_table))
-theta_table$label <- gsub("_", " ", theta_table$label)
-theta_table$label <- gsub("div10|sqrt", "", theta_table$label)
 Pmisc::mdTable(
   theta_table,
   guessGroup = FALSE,
   mdToTex = any(commandArgs() == "mdToTex"),
-  dec = 8,
-  caption = "Parameter MLEs: Dirichlet-multinomial overdispersion and hierarchical IWP scale parameters."
+  dec = 6,
+  caption = "Maximum likelihood estimates of the Dirichlet-multinomial overdispersion and the integrated Wiener process standard deviations. init is the starting value. Standard deviations are on the natural scale."
 )
 ```
 
-```{r dom_plot, fig.cap = "Day-of-month fixed effects (log relative risk vs day 1). Points: MLE; segments: 95\\% Wald CI from par\\_info standard errors.", fig.height = 4, fig.width = 6, eval = !is.null(res) && any(grepl("dom", res$par_info$label))}
-pi <- res$par_info
-dom <- pi[grepl("dom", pi$label), , drop = FALSE]
-est <- if ("mle" %in% names(dom) && any(is.finite(dom$mle))) {
-  as.numeric(dom$mle)
-} else {
-  as.numeric(dom$mle_internal)
-}
-se <- if ("se" %in% names(dom) && any(is.finite(dom$se))) {
-  as.numeric(dom$se)
-} else if ("se_internal" %in% names(dom)) {
-  as.numeric(dom$se_internal)
-} else {
-  rep(NA_real_, nrow(dom))
-}
-
-# Day labels: prefer model_data / legacy beta_label; else contrast vs reference day 1.
-day <- NULL
-if (!is.null(res$model_data$term_data$info$beta)) {
-  bi <- res$model_data$term_data$info$beta
-  bi <- bi[grepl("dom", bi$beta_label), , drop = FALSE]
-  if (nrow(bi) == nrow(dom)) {
-    day <- as.integer(sub("^.*dom", "", bi$beta_label))
-  }
-}
-if (is.null(day) && !is.null(res$parameters$beta)) {
-  bi <- res$parameters$beta
-  bi <- bi[grepl("dom", bi$beta_label), , drop = FALSE]
-  if (nrow(bi) == nrow(dom)) {
-    day <- as.integer(sub("^.*dom", "", bi$beta_label))
-  }
-}
-if (is.null(day)) {
-  # linear("dom") drops reference level "1" -> coeffs for 0,2,3,...,31
-  day <- as.integer(c(0L, 2:31))
-  if (length(day) != nrow(dom)) {
-    day <- seq_len(nrow(dom))
-  }
-}
-
-z <- stats::qnorm(0.975)
+```{r dom_plot, fig.cap = "Day-of-month log relative risk, compared with day 1. The estimate for day 1 is zero because that level is the reference. Segments are Wald 95 percent intervals and appear when the fit was run with hessian = TRUE.", fig.height = 4, fig.width = 6, eval = isTRUE(has_fit) && any(grepl("^dom_linear_", fit$par_info$label))}
+dom <- fit$par_info[grepl("^dom_linear_", fit$par_info$label), ]
 dom_df <- data.frame(
-  day = day,
-  est = est,
-  lo = est - z * se,
-  hi = est + z * se
+  day = c(1L, as.integer(sub("^.*dom", "", dom$label))),
+  est = c(0, dom$mle),
+  se = c(NA_real_, dom$se)
 )
-# Reference day 1 (omitted contrast) at log RR = 0.
-dom_df <- rbind(
-  data.frame(day = 1L, est = 0, lo = NA_real_, hi = NA_real_),
-  dom_df
-)
-dom_df <- dom_df[order(dom_df$day), , drop = FALSE]
+dom_df <- dom_df[order(dom_df$day), ]
+z <- stats::qnorm(0.975)
+dom_df$lo <- dom_df$est - z * dom_df$se
+dom_df$hi <- dom_df$est + z * dom_df$se
 
 par(mar = c(3, 3, 0.5, 0.5), bty = "l", mgp = c(1.8, 0.5, 0))
-ylim <- range(c(dom_df$est, dom_df$lo, dom_df$hi), na.rm = TRUE)
 plot(
   dom_df$day, dom_df$est,
   type = "n",
   xlim = range(dom_df$day),
-  ylim = ylim,
+  ylim = range(c(dom_df$est, dom_df$lo, dom_df$hi), na.rm = TRUE),
   xlab = "Day of month",
   ylab = "Log relative risk",
   xaxs = "i"
@@ -441,122 +449,235 @@ if (any(ok_ci)) {
 points(dom_df$day, dom_df$est, pch = 16, col = "steelblue")
 ```
 
-```{r globalSetup, eval=isTRUE(has_sample)}
-for_global <- expand.grid(
-  var = s_var,
-  type = c("Common", "Pop Avg"),
+The curves below are draws from the Laplace approximation of the random
+effects. `rmvnldl()` uses the mode and the inner Cholesky factor stored on
+the fit. Each draw is multiplied by the IWP design matrix on a grid.
+
+The grid is repeated once per eco-region. `iwp` and `rpoly` do not depend
+on region, so they are the common curve. `hiwp` and `hrpoly` are zero
+except in that region's block, so adding them is the region-specific curve.
+Relative risk is $\exp(\eta)$, with $\eta = 0$ at the reference exposure
+(a relative risk of 1). Plots show $100 \times (\mathrm{RR} - 1)$.
+
+The population average weights regions by their 2020 population share.
+Equal weights are used when that raster is not available. The same
+random-effect draws are used for PM$_{2.5}$ and temperature.
+
+```{r curves, include=FALSE, eval=isTRUE(has_curves)}
+set.seed(1)
+n_draw <- 500L
+n_grid <- 101L
+gamma_draws <- rmvnldl(n = n_draw, fit = fit)
+
+regions <- NULL
+for (term in fit$model_data$terms) {
+  if (identical(class(term)[1], "hiwp") && identical(term@name, "sqrt_pm")) {
+    regions <- as.character(term@by@levels)
+  }
+}
+stopifnot(length(regions) > 0L)
+
+# Population shares, in the same order as the hiwp levels. A region missing
+# from the weight vector contributes nothing, and the remaining shares are
+# rescaled to sum to one.
+w <- rep(1, length(regions))
+if (exists("eco_weights")) {
+  w <- eco_weights[regions]
+  w[!is.finite(w)] <- 0
+}
+if (!is.finite(sum(w)) || sum(w) <= 0) {
+  w <- rep(1, length(regions))
+}
+w <- w / sum(w)
+
+curves <- list()
+for (var in c("sqrt_pm", "temp_div10")) {
+  knots <- NULL
+  for (term in fit$model_data$terms) {
+    if (identical(class(term)[1], "iwp") && identical(term@name, var)) {
+      knots <- term@knots
+    }
+  }
+  stopifnot(!is.null(knots))
+
+  # Knots are on the scale of the smooth. The plotted x is PM2.5 itself,
+  # or temperature in degrees.
+  x_std <- seq(min(knots), max(knots), length.out = n_grid)
+
+  pred <- data.frame(
+    x = rep(x_std, times = length(regions)),
+    eco_region = rep(regions, each = n_grid),
+    stringsAsFactors = FALSE
+  )
+  names(pred)[1] <- var
+
+  n_row <- nrow(pred)
+  eta_common <- matrix(0, n_row, n_draw)
+  eta_region <- matrix(0, n_row, n_draw)
+  for (term in fit$model_data$terms) {
+    if (!identical(term@name, var)) {
+      next
+    }
+    if (!identical(as.character(term@model_role), "random")) {
+      next
+    }
+    A <- as.matrix(design(term, pred))
+    missing_cols <- setdiff(colnames(A), colnames(gamma_draws))
+    if (length(missing_cols)) {
+      stop(
+        "design columns are not in the random-effect draws: ",
+        paste(missing_cols, collapse = ", ")
+      )
+    }
+    contrib <- as.matrix(A %*% t(gamma_draws[, colnames(A), drop = FALSE]))
+    if (class(term)[1] %in% c("hiwp", "hrpoly")) {
+      eta_region <- eta_region + contrib
+    } else {
+      eta_common <- eta_common + contrib
+    }
+  }
+
+  # The common design ignores eco-region, so every block of eta_common matches.
+  if (length(regions) > 1L) {
+    stopifnot(
+      max(abs(
+        eta_common[seq_len(n_grid), ] -
+          eta_common[n_grid + seq_len(n_grid), ]
+      )) < 1e-8
+    )
+  }
+
+  # Weight the relative risks, then convert to a percent change.
+  group_pct <- vector("list", length(regions))
+  names(group_pct) <- regions
+  rr_pop <- matrix(0, n_grid, n_draw)
+  for (i in seq_along(regions)) {
+    rows <- (i - 1L) * n_grid + seq_len(n_grid)
+    rr_here <- exp(
+      eta_common[rows, , drop = FALSE] + eta_region[rows, , drop = FALSE]
+    )
+    group_pct[[i]] <- 100 * (rr_here - 1)
+    rr_pop <- rr_pop + w[i] * rr_here
+  }
+
+  curves[[var]] <- list(
+    x = if (var == "sqrt_pm") x_std^2 else x_std * 10,
+    label = unname(c(sqrt_pm = "PM2.5", temp_div10 = "temperature")[var]),
+    common = 100 * (exp(eta_common[seq_len(n_grid), , drop = FALSE]) - 1),
+    population = 100 * (rr_pop - 1),
+    group = group_pct
+  )
+}
+
+global_panels <- data.frame(
+  var = rep(c("sqrt_pm", "temp_div10"), times = 2),
+  type = rep(c("common", "population"), each = 2),
   stringsAsFactors = FALSE
 )
-for_global$var_name <- unname(s_var_names[for_global$var])
-for_global$subcap <- paste(for_global$var_name, for_global$type)
+global_panels$subcap <- paste(
+  c(sqrt_pm = "PM2.5", temp_div10 = "temperature")[global_panels$var],
+  ifelse(global_panels$type == "common", "common curve", "population average")
+)
+curves_ok <- TRUE
 ```
 
-```{r globalRes, fig.cap='Exposure-response: common component (left column of each pair) and population-weighted average. Grey: conditional draws. Green: pointwise 2.5/50/97.5\\% quantiles. Red: 80\\% global envelope.', fig.subcap = for_global$subcap, out.width='0.48\\linewidth', fig.height=5, fig.width=5, eval=isTRUE(has_sample) && nrow(for_global) > 0}
+```{r globalRes, fig.cap = "Exposure-response on the percent scale, 100 times (relative risk minus 1). Grey lines are Laplace draws. Green lines are the pointwise 2.5, 50, and 97.5 percent quantiles. Red lines are an 80 percent global envelope.", fig.subcap = global_panels$subcap, out.width = "0.48\\linewidth", fig.height = 5, fig.width = 5, eval = isTRUE(curves_ok)}
 par(mar = c(3, 3, 0, 0), bty = "l")
 
-for (d in seq_len(nrow(for_global))) {
-  d_var <- for_global[d, "var"]
-  x_here <- sample_x(d_var)
+for (d in seq_len(nrow(global_panels))) {
+  var <- global_panels$var[d]
+  sim <- curves[[var]][[global_panels$type[d]]]
+  x <- curves[[var]]$x
 
   plot(
     NA,
-    xlim = the_x_lim[[d_var]], ylim = the_y_lim[[d_var]],
-    xlab = s_var_names[d_var], ylab = "100 x (RR-1)",
+    xlim = list(sqrt_pm = c(0, 440), temp_div10 = c(4, 38))[[var]],
+    ylim = list(sqrt_pm = c(-4, 11), temp_div10 = c(-4, 45))[[var]],
+    xlab = curves[[var]]$label, ylab = "100 x (RR - 1)",
     xaxs = "i", yaxs = "i"
   )
+  matlines(x, sim, type = "l", col = "#00000010", lty = 1)
+  matlines(
+    x, t(apply(sim, 1, quantile, probs = c(0.025, 0.5, 0.975))),
+    lty = c(2, 1, 2), lwd = c(1, 3, 1), col = "green"
+  )
 
-  if (for_global[d, "type"] == "Common") {
-    sample <- 100 * (res$sample$sim[[d_var]] - 1)
-    matlines(x_here, sample, type = "l", col = "#00000010", lty = 1)
-    envelope_here <- res$sample$envelope$common[[d_var]]
-    quantiles_here <- res$sample$quantiles$common[[d_var]]
-  } else {
-    envelope_here <- res$sample$envelope$weighted[[d_var]]
-    quantiles_here <- res$sample$quantiles$weighted[[d_var]]
-  }
-  if (!is.null(quantiles_here) && !inherits(quantiles_here, "try-error")) {
+  if (requireNamespace("GET", quietly = TRUE)) {
     matlines(
-      x_here, 100 * (quantiles_here - 1),
-      lty = c(2, 1, 2), lwd = c(1, 3, 1), col = "green"
-    )
-  }
-  if (!is.null(envelope_here) && !inherits(envelope_here, "try-error")) {
-    matlines(
-      x_here, 100 * (envelope_here - 1),
+      x,
+      as.matrix(GET::central_region(
+        GET::create_curve_set(list(obs = sim), verbose = FALSE),
+        coverage = 0.8
+      )[, c("lo", "central", "hi")]),
       lty = c(3, 2, 3), lwd = c(1, 2, 1), col = "red"
     )
   }
 }
 ```
 
-```{r byRegionTemplate, eval=FALSE, include=FALSE}
-x_here <- sample_x(d_var)
-s_group <- names(res$sample$quantiles$group[[d_var]])
-if (!length(s_group)) {
-  s_group <- names(res$sample$envelope$group[[d_var]])
-}
-sim_global_here_y <- 100 * (res$sample$quantiles$common[[d_var]] - 1)
+```{r byRegionTemp, fig.cap = "Temperature by eco-region. The thick grey line is the median of the common curve. Green lines are the pointwise 2.5, 50, and 97.5 percent quantiles of that region's curve. Red lines are an 80 percent global envelope.", fig.subcap = regions, fig.height = 4, fig.width = 4, eval = isTRUE(curves_ok) && length(regions) > 0, out.width = "0.23\\linewidth", fig.align = "center"}
+var <- "temp_div10"
+x <- curves[[var]]$x
+par(mar = c(3, 3, 0.4, 0.2), bty = "l")
 
-for (d_group in s_group) {
-  group_key <- as.character(d_group)
-  the_yq_raw <- res$sample$quantiles$group[[d_var]][[group_key]]
-  the_ye_raw <- res$sample$envelope$group[[d_var]][[group_key]]
-  if (is.null(the_yq_raw) || inherits(the_yq_raw, "try-error")) {
-    warning("missing group quantiles for ", d_var, " / ", d_group)
-    next
-  }
-  the_yq <- 100 * (the_yq_raw - 1)
+for (region in regions) {
+  sim <- curves[[var]]$group[[region]]
   plot(
-    x_here, sim_global_here_y[, 2],
-    type = "l",
-    xlab = s_var_names[d_var], ylab = "100 x (RR-1)",
-    col = "grey", xaxs = "i", lwd = 4,
-    ylim = the_y_lim[[d_var]], xlim = the_x_lim[[d_var]]
+    x, apply(curves[[var]]$common, 1, median),
+    type = "l", col = "grey40", lwd = 4,
+    xlab = curves[[var]]$label, ylab = "100 x (RR - 1)",
+    xlim = c(4, 38), ylim = c(-4, 45),
+    xaxs = "i", yaxs = "i"
   )
   matlines(
-    x_here, the_yq,
+    x, t(apply(sim, 1, quantile, probs = c(0.025, 0.5, 0.975))),
     lty = c(2, 1, 2), lwd = c(1, 2, 1), col = "green"
   )
-  if (!is.null(the_ye_raw) && !inherits(the_ye_raw, "try-error")) {
+  if (requireNamespace("GET", quietly = TRUE)) {
     matlines(
-      x_here, 100 * (the_ye_raw - 1),
+      x,
+      as.matrix(GET::central_region(
+        GET::create_curve_set(list(obs = sim), verbose = FALSE),
+        coverage = 0.8
+      )[, c("lo", "central", "hi")]),
       lty = c(2, 1, 2), lwd = c(1, 2, 1), col = "red"
     )
   }
 }
 ```
 
-```{r byRegionSetup1, eval=isTRUE(has_sample)}
-d_var <- grep("temp", names(res$sample$sim), value = TRUE)[1]
-if (is.na(d_var) || !nzchar(d_var)) {
-  d_var <- character(0)
-}
-s_group <- if (length(d_var)) {
-  names(res$sample$quantiles$group[[d_var]])
-} else {
-  character(0)
+```{r byRegionPm, fig.cap = "PM2.5 by eco-region. The thick grey line is the median of the common curve. Green lines are the pointwise 2.5, 50, and 97.5 percent quantiles of that region's curve. Red lines are an 80 percent global envelope.", fig.subcap = regions, fig.height = 4, fig.width = 4, eval = isTRUE(curves_ok) && length(regions) > 0, out.width = "0.23\\linewidth", fig.align = "center"}
+var <- "sqrt_pm"
+x <- curves[[var]]$x
+par(mar = c(3, 3, 0.4, 0.2), bty = "l")
+
+for (region in regions) {
+  sim <- curves[[var]]$group[[region]]
+  plot(
+    x, apply(curves[[var]]$common, 1, median),
+    type = "l", col = "grey40", lwd = 4,
+    xlab = curves[[var]]$label, ylab = "100 x (RR - 1)",
+    xlim = c(0, 440), ylim = c(-4, 11),
+    xaxs = "i", yaxs = "i"
+  )
+  matlines(
+    x, t(apply(sim, 1, quantile, probs = c(0.025, 0.5, 0.975))),
+    lty = c(2, 1, 2), lwd = c(1, 2, 1), col = "green"
+  )
+  if (requireNamespace("GET", quietly = TRUE)) {
+    matlines(
+      x,
+      as.matrix(GET::central_region(
+        GET::create_curve_set(list(obs = sim), verbose = FALSE),
+        coverage = 0.8
+      )[, c("lo", "central", "hi")]),
+      lty = c(2, 1, 2), lwd = c(1, 2, 1), col = "red"
+    )
+  }
 }
 ```
 
-```{r byRegion1, fig.cap=if (length(d_var)) paste0(s_var_names[d_var], " by eco-region. Grey: common-component median. Green: pointwise 2.5/50/97.5\\% quantiles of the region-specific curve. Red: 80\\% global envelope (central curve and bounds).") else "temperature", fig.subcap = s_group, fig.height=4, fig.width=4, ref.label = 'byRegionTemplate', eval=isTRUE(has_sample) && length(d_var) > 0, out.width='0.23\\linewidth', fig.align='center'}
-```
-
-```{r byRegionSetup2, eval=isTRUE(has_sample)}
-d_var <- grep("sqrt_pm|^pm$|_pm$", names(res$sample$sim), value = TRUE)[1]
-if (is.na(d_var) || !nzchar(d_var)) {
-  d_var <- character(0)
-}
-s_group <- if (length(d_var)) {
-  names(res$sample$quantiles$group[[d_var]])
-} else {
-  character(0)
-}
-```
-
-```{r byRegion2, fig.cap=if (length(d_var)) paste0(s_var_names[d_var], " by eco-region. Grey: common-component median. Green: pointwise 2.5/50/97.5\\% quantiles of the region-specific curve. Red: 80\\% global envelope (central curve and bounds).") else "PM2.5", fig.subcap = s_group, fig.height=4, fig.width=4, ref.label = 'byRegionTemplate', eval=isTRUE(has_sample) && length(d_var) > 0, out.width='0.23\\linewidth', fig.align='center'}
-```
-
-```{r ecoRegionmap, fig.cap = 'Eco regions', fig.subcap = c('regions','legend'), fig.height=5, fig.width=5, out.width = '0.48\\linewidth', eval=isTRUE(has_store)}
+```{r ecoRegionmap, fig.cap = "Agro-ecological regions. Numbers match the panel titles in the region-specific curves.", fig.subcap = c("regions", "legend"), fig.height = 5, fig.width = 5, out.width = "0.48\\linewidth", eval = isTRUE(has_store)}
 mapmisc::map.new(india_eco_regions)
 terra::plot(india_eco_regions, add = TRUE, col = india_eco_regions$col)
 terra::text(terra::centroids(india_eco_regions), india_eco_regions$objectid)
@@ -568,24 +689,4 @@ mapmisc::legendBreaks(
   legend = rev(india_eco_regions$id_name),
   cex = 0.7, bty = "n", width = Inf
 )
-```
-
-```{r ecoTable, results='asis', eval=FALSE, include=FALSE}
-knitr::kable(
-  mapmisc::legendTable(data.frame(
-    label = india_eco_regions$id_name,
-    col = india_eco_regions$col
-  ), type = "latex"),
-  format = "latex", escape = FALSE,
-  align = c("c", "l"),
-  col.names = c("", "Eco region"),
-  caption = "Eco-regions used in the analysis"
-) |>
-  kableExtra::kable_styling(
-    latex_options = c("hold_position", "striped"),
-    full_width = FALSE,
-    font_size = 9
-  ) |>
-  kableExtra::column_spec(1, latex_column_spec = "p{0.05\\\\linewidth}") |>
-  kableExtra::column_spec(2, latex_column_spec = "p{0.7\\\\linewidth}")
 ```
