@@ -24,5 +24,3 @@ Install after `adlaplace`:
 ```r
 devtools::install("adlaplaceHgp")
 ```
-
-See the monorepo root [`README.md`](../README.md) for the full install order.

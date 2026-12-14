@@ -1,7 +1,7 @@
 # adlaplaceFem
 
 Finite-element approximations for hierarchical models with
-[adlaplace](../adlaplace). Currently focuses on tensor-product B-spline FEM
+[`adlaplace`](https://github.com/eborgnine/adlaplace). Currently focuses on tensor-product B-spline FEM
 ingredients for Matérn Gaussian random fields; additional FEM approximations
 will live here.
 

@@ -25,6 +25,6 @@ Install after `adlaplace` and `adlaplaceHgp`:
 devtools::install("hpolcc")
 ```
 
-See the monorepo [`README.md`](../README.md) and the
+See the
 [case-crossover vignette](https://eborgnine.github.io/adlaplace/adlaplace/casecrossover.html)
 in **adlaplace** for a worked example.
