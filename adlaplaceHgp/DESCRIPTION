@@ -2,14 +2,17 @@ Package: adlaplaceHgp
 Type: Package
 Title: Hierarchical Gaussian Processes for 'adlaplace'
 Version: 0.6.2
-Date: 2026-10-30
+Date: 2026-12-12
 Authors@R: person(given = "Patrick", family = "Brown",
     email = "patrick.borgnine@gmail.com",
     role = c("aut", "cre", "cph"))
 Description: Hierarchical and random-slope integrated Wiener process model terms
-    for use with the adlaplace Laplace approximation framework. Provides
-    hiwp, rsiwp, rsiid, rsfpoly, and rsrpoly constructors plus conditional
-    simulation utilities for IWP-style smooths.
+    for use with the 'adlaplace' Laplace approximation framework. Provides
+    constructors for hierarchical and random-slope IWP and polynomial terms
+    (hiwp, hrpoly, rsiwp, rsiid, rsfpoly, rsrpoly) plus conditional
+    simulation utilities for IWP-style smooths. Hierarchical Gaussian
+    process terms follow Brumback and Rice (1998)
+    <doi:10.1080/01621459.1998.10473755>.
 License: GPL (>= 2)
 Depends:
     R (>= 4.1.0),
