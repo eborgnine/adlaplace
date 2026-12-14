@@ -54,8 +54,6 @@ Backend packages (e.g. `adlaplaceExample`, `adlaplaceFem`, `hpolcc`) should
 also `LinkingTo` / `Imports` **RCppAD**, and typically link against the
 installed `adlaplace` shared library.
 
-See the monorepo root [`README.md`](../README.md) for install order.
-
 ## CRAN notes
 
 Vignettes are abbreviated during `R CMD check` on CRAN (`NOT_CRAN` unset) to

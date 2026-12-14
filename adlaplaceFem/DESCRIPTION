@@ -23,7 +23,9 @@ Description: Finite-element approximations for hierarchical models with the
     random_fem_det_*, a near-monotone mGP smoother (mgp) with a predictive
     SD (psd) interface, a grouped mGP (hmgp) with one deviation curve
     per level of a factor, and a seasonal Gaussian process (sgp) approximated
-    by seasonal B-splines, with a sin/cos boundary companion.
+    by seasonal B-splines, with a sin/cos boundary companion. Seasonal
+    Gaussian process terms follow Zhang, Brown, and Stafford (2025)
+    <doi:10.1007/s11222-025-10565-2>.
 SystemRequirements: OpenMP
 License: GPL (>= 2)
 Depends:
