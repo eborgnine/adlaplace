@@ -1,4 +1,6 @@
-library(testthat)
-library(captaintvp)
+if (requireNamespace("testthat", quietly = TRUE)) {
+  library(testthat)
+  library(captaintvp)
 
-test_check("captaintvp")
+  test_check("captaintvp")
+}

@@ -1,4 +1,6 @@
-library(testthat)
-library(adlaplaceFem)
+if (requireNamespace("testthat", quietly = TRUE)) {
+  library(testthat)
+  library(adlaplaceFem)
 
-test_check("adlaplaceFem")
+  test_check("adlaplaceFem")
+}
