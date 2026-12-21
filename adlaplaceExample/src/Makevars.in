@@ -1,15 +1,7 @@
-# CppAD via LinkingTo: RCppAD; registration helpers from adlaplace headers
-# (no link to adlaplace.so). Eigen from LinkingTo: RcppEigen.
-PKG_CPPFLAGS = @OPENMP_CPPFLAGS@ -DEIGEN_DONT_PARALLELIZE
-# Keep CppAD thread_alloc / AD statics local to this DSO (macOS mixed-DSO parallel).
-# VISIBILITY_CXXFLAGS set by configure after probing.
-PKG_CXXFLAGS = @OPENMP_CXXFLAGS@ @VISIBILITY_CXXFLAGS@ @WARN_CXXFLAGS@
+# Shared compiled-package Makevars (identical in adlaplace, adlaplaceFem,
+# adlaplaceExample, admvn). configure fills the @...@ tokens.
+# Do not strip debug symbols or disable diagnostics (CRAN policy).
+# CppAD headers come from LinkingTo: RCppAD; Eigen from LinkingTo: RcppEigen.
+PKG_CPPFLAGS = @PKG_INCLUDES@ @OPENMP_CPPFLAGS@ -DEIGEN_DONT_PARALLELIZE
+PKG_CXXFLAGS = @OPENMP_CXXFLAGS@ @VISIBILITY_CXXFLAGS@ @DEBUG_CXXFLAGS@ @WARN_CXXFLAGS@
 PKG_LIBS     = @OPENMP_LIBS@
-OBJECTS = RcppExports.o backend.o objectiveFunction.o
-
-all: $(SHLIB) strippedLib
-
-strippedLib: $(SHLIB)
-	if command -v strip >/dev/null 2>&1; then case "$$(uname -s)" in Linux) strip --strip-debug "$(SHLIB)";; esac; fi
-
-.PHONY: strippedLib

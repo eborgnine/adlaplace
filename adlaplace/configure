@@ -15,6 +15,11 @@ SCRIPT_DIR="$(cd "$(dirname "$0")/inst/scripts" && pwd)"
 WARN_CXXFLAGS=""
 . "$SCRIPT_DIR/backend-configure.sh"
 
+# Core package: own headers; default symbol visibility (it owns CppAD
+# parallel_setup, backends hide their local statics instead).
+PKG_INCLUDES="-I../inst/include -I../src/include"
+VISIBILITY_CXXFLAGS=""
+
 DEBUG_CXXFLAGS=""
 CPPAD_ASSERT=""
 for flags in "${PKG_CXXFLAGS:-}" "${CXXFLAGS:-}" "${CPPFLAGS:-}"; do
@@ -58,6 +63,8 @@ fi
 esc_sed () { printf '%s' "$1" | sed 's/[\/&]/\\&/g'; }
 
 sed \
+  -e "s/@PKG_INCLUDES@/$(esc_sed "$PKG_INCLUDES")/g" \
+  -e "s/@VISIBILITY_CXXFLAGS@/$(esc_sed "$VISIBILITY_CXXFLAGS")/g" \
   -e "s/@OPENMP_CPPFLAGS@/$(esc_sed "$OPENMP_CPPFLAGS")/g" \
   -e "s/@OPENMP_CXXFLAGS@/$(esc_sed "$OPENMP_CXXFLAGS")/g" \
   -e "s/@OPENMP_LIBS@/$(esc_sed "$OPENMP_LIBS")/g" \
