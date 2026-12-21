@@ -109,7 +109,18 @@ The following methods are available for \code{hiwp} objects:
 }
 
 \examples{
-# Example usage:
-# knots <- seq(0, 1, length.out = 5)
-# hiwp_term <- hiwp(x = "age", knots = knots, by = "group")
+dat <- data.frame(
+  age = seq(0, 10, length.out = 40),
+  site = rep(c("A", "B"), each = 20)
+)
+knots <- c(0, 2.5, 5, 7.5, 10)
+
+# A list of terms: global IWP and polynomial plus the hierarchical parts
+terms <- hiwp(x = "age", knots = knots, by = "site")
+names(terms)
+
+# Design matrix, prior information and parameter table for the group term
+dim(design(terms$age_hiwp, dat))
+head(random_info(terms$age_hiwp, dat), 3)
+theta_info(terms$age_hiwp)
 }

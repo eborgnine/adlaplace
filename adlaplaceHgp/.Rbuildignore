@@ -4,3 +4,4 @@
 ^\.cursor$
 ^tests/testthat/_snaps$
 ^.*\.tar\.gz$
+^cran-comments\.md$

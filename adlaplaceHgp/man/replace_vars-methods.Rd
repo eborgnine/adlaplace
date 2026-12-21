@@ -31,6 +31,12 @@ according to a named character map, including the \code{hiwp} grouping
 factor, the \code{rsiid} grouping factor and exposure multiplier, and the
 \code{rsiwp} exposure multiplier.
 }
+\examples{
+term <- rsiid("site", mult = "dose")[[1]]
+term@label
+renamed <- replace_vars(term, c(dose = "dose_scaled"))
+renamed@label
+}
 \seealso{
 \code{\link[adlaplace]{replace_vars}}
 }

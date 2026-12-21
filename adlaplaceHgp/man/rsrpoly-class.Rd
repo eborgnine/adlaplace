@@ -81,3 +81,14 @@ The following methods are available for \code{rsrpoly} objects:
 }
 }
 
+\examples{
+dat <- data.frame(
+  age = seq(0, 10, length.out = 40),
+  exposure = seq(0.1, 1, length.out = 40)
+)
+
+# Random polynomial in `age`, interacted with `exposure`
+term <- rsrpoly(x = "age", mult = "exposure", p = 2, sd = 1)
+dim(design(term, dat))
+dim(precision(term, dat))
+}

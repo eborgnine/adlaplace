@@ -97,3 +97,14 @@ The following methods are available for \code{rsfpoly} objects:
 }
 }
 
+\examples{
+dat <- data.frame(
+  age = seq(0, 10, length.out = 40),
+  exposure = seq(0.1, 1, length.out = 40)
+)
+
+# Fixed polynomial in `age`, interacted with `exposure`
+term <- rsfpoly(x = "age", mult = "exposure", p = 2)
+dim(design(term, dat))
+beta_info(term, dat)
+}

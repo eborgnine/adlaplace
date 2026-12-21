@@ -1,22 +1,24 @@
 Package: adlaplaceHgp
 Type: Package
 Title: Hierarchical Gaussian Processes for 'adlaplace'
-Version: 0.6.2
-Date: 2026-12-12
+Version: 0.6.3
+Date: 2026-12-21
 Authors@R: person(given = "Patrick", family = "Brown",
     email = "patrick.borgnine@gmail.com",
     role = c("aut", "cre", "cph"))
 Description: Hierarchical and random-slope integrated Wiener process model terms
     for use with the 'adlaplace' Laplace approximation framework. Provides
     constructors for hierarchical and random-slope IWP and polynomial terms
-    (hiwp, hrpoly, rsiwp, rsiid, rsfpoly, rsrpoly) plus conditional
+    (hiwp(), hrpoly(), rsiwp(), rsiid(), rsfpoly(), rsrpoly()) plus conditional
     simulation utilities for IWP-style smooths. Hierarchical Gaussian
     process terms follow Brumback and Rice (1998)
     <doi:10.1080/01621459.1998.10473755>.
 License: GPL (>= 2)
+URL: https://github.com/eborgnine/adlaplace
+BugReports: https://github.com/eborgnine/adlaplace/issues
 Depends:
     R (>= 4.1.0),
-    adlaplace (>= 0.7.6)
+    adlaplace (>= 0.8.1)
 Imports: methods, stats, Matrix
 Suggests: GET, testthat (>= 3.0.0), knitr, rmarkdown
 VignetteBuilder: knitr
@@ -34,4 +36,4 @@ Collate:
     'rsfpoly.R'
     'rsrpoly.R'
 NeedsCompilation: no
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.2

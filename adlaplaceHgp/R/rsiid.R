@@ -55,6 +55,17 @@ methods::setAs(
 #' @param parscale Parameter scales for optimization.
 #' @param log Whether theta is optimized on the log scale.
 #' @return A `rsiid` term object.
+#' @examples
+#' dat <- data.frame(
+#'   site = rep(c("a", "b", "c", "d"), each = 5),
+#'   dose = seq(0.1, 1, length.out = 20)
+#' )
+#'
+#' # Independent random slope in `dose` for each level of `site`
+#' term <- rsiid(x = "site", mult = "dose")[[1]]
+#' dim(design(term, dat))
+#' head(random_info(term, dat), 3)
+#' theta_info(term)
 #' @export
 rsiid <- function(
   x, mult, ref_mult = 0,

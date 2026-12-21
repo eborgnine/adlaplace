@@ -19,3 +19,26 @@ A list with \code{terms}, \code{random_info}, \code{beta},
 Extracts flat arguments for \code{\link{cond_sim_iwp_at}} from the output of
 \code{\link[adlaplace]{log_lik_laplace}} and \code{\link[adlaplace]{model_data}}.
 }
+\examples{
+# Toy stand-ins for the output of log_lik_laplace() and model_data():
+# a Laplace fit with all random effects at zero and a log SD of -1.
+dat <- data.frame(x = seq(0, 1, length.out = 10))
+iwp_terms <- adlaplace::iwp(x = "x", knots = c(0, 0.5, 1), include_poly = FALSE)
+terms <- unlist(iwp_terms, recursive = FALSE)
+ri <- adlaplace::random_info(iwp_terms[[1]], dat)
+n_gamma <- nrow(ri)
+model_data <- list(
+  terms = terms,
+  term_data = list(info = list(
+    beta = data.frame(beta_label = character(0)),
+    gamma = ri,
+    theta = data.frame(label = "x_iwp")
+  ))
+)
+laplace <- list(
+  full_parameters = c(rep(0, n_gamma), -1),
+  extra = list(half_H_inv = Matrix::Diagonal(n_gamma, 0.5))
+)
+inputs <- cond_sim_iwp_inputs(laplace, model_data)
+names(inputs)
+}

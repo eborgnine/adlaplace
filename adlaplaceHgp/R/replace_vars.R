@@ -13,6 +13,11 @@
 #' @return An object of the same class as \code{x}, with column references,
 #'   labels, and formulas updated.
 #' @seealso \code{\link[adlaplace]{replace_vars}}
+#' @examples
+#' term <- rsiid("site", mult = "dose")[[1]]
+#' term@label
+#' renamed <- replace_vars(term, c(dose = "dose_scaled"))
+#' renamed@label
 #' @name replace_vars-methods
 #' @rdname replace_vars-methods
 #' @include hiwp.R rsiid.R rsiwp.R

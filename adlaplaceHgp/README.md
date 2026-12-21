@@ -19,8 +19,20 @@ hierarchical models (group-specific smooths, scaled random slopes, etc.).
 | `rsfpoly()`, `rsrpoly()` | Fixed / random polynomial interaction terms |
 | `cond_sim_iwp()`, `cond_sim_iwp_at()` | Conditional simulation of IWP/HIWP curves |
 
-Install after `adlaplace`:
+## Installation
+
+Install `adlaplace` first, then this package:
 
 ```r
-devtools::install("adlaplaceHgp")
+install.packages(c("adlaplace", "adlaplaceHgp"))
+```
+
+Development versions are available from
+[R-universe](https://eborgnine.r-universe.dev):
+
+```r
+install.packages(
+  c("adlaplace", "adlaplaceHgp"),
+  repos = c("https://eborgnine.r-universe.dev", "https://cloud.r-project.org")
+)
 ```

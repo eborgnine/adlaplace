@@ -51,3 +51,20 @@ Draw conditional simulations of IWP/HIWP/RSIWP model components from explicit
 inputs. Prefer \code{\link{cond_sim_iwp}} when you have a Laplace \code{fit}
 and \code{model_data} objects; use this function for custom pipelines.
 }
+\examples{
+dat <- data.frame(x = seq(0, 1, length.out = 10))
+iwp_terms <- adlaplace::iwp(x = "x", knots = c(0, 0.5, 1), include_poly = FALSE)
+terms <- unlist(iwp_terms, recursive = FALSE)
+ri <- adlaplace::random_info(iwp_terms[[1]], dat)
+n_gamma <- nrow(ri)
+res <- cond_sim_iwp_at(
+  terms = terms,
+  random_info = ri,
+  beta = numeric(0),
+  gamma_mode = stats::setNames(rep(0, n_gamma), ri$gamma_label),
+  half_H_inv = Matrix::Diagonal(n_gamma, 0.5),
+  n = 20L
+)
+names(res)
+head(res$quantiles$common$x)
+}

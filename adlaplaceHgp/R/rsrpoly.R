@@ -40,6 +40,16 @@ setClass("rsrpoly",
 #' @param ref_mult Reference value for the covariate.
 #' @param sd Standard deviation for random effects.
 #' @return A `rsrpoly` term object.
+#' @examples
+#' dat <- data.frame(
+#'   age = seq(0, 10, length.out = 40),
+#'   exposure = seq(0.1, 1, length.out = 40)
+#' )
+#'
+#' # Random polynomial in `age`, interacted with `exposure`
+#' term <- rsrpoly(x = "age", mult = "exposure", p = 2, sd = 1)
+#' dim(design(term, dat))
+#' dim(precision(term, dat))
 #' @export
 rsrpoly <- function(x, mult, p = 2, ref_value = 0, ref_mult = 0, sd = Inf) {
   # check sd is positive and length 1.  check p length 2 integer.  check ref value length 1

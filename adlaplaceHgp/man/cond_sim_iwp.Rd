@@ -37,6 +37,28 @@ A list with components \code{sim}, \code{quantiles}, and \code{envelope}.
 Draw conditional simulations of the Gaussian process model components,
 then summarize the resulting linear predictors and group-level effect curves.
 }
+\examples{
+# Toy stand-ins for a fitted model; see cond_sim_iwp_inputs().
+dat <- data.frame(x = seq(0, 1, length.out = 10))
+iwp_terms <- adlaplace::iwp(x = "x", knots = c(0, 0.5, 1), include_poly = FALSE)
+terms <- unlist(iwp_terms, recursive = FALSE)
+ri <- adlaplace::random_info(iwp_terms[[1]], dat)
+n_gamma <- nrow(ri)
+model_data <- list(
+  terms = terms,
+  term_data = list(info = list(
+    beta = data.frame(beta_label = character(0)),
+    gamma = ri,
+    theta = data.frame(label = "x_iwp")
+  ))
+)
+fit <- list(
+  full_parameters = c(rep(0, n_gamma), -1),
+  extra = list(half_H_inv = Matrix::Diagonal(n_gamma, 0.5))
+)
+res <- cond_sim_iwp(fit, model_data, n = 20L)
+names(res)
+}
 \seealso{
 \code{\link{cond_sim_iwp_at}}, \code{\link{cond_sim_iwp_inputs}}
 }

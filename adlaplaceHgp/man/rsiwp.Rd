@@ -56,3 +56,18 @@ A list containing the \code{rsiwp} term object and optionally polynomial terms.
 \description{
 Creates a random slope integrated Wiener process (RSIWP) model term.
 }
+\examples{
+dat <- data.frame(
+  age = seq(0, 10, length.out = 40),
+  exposure = seq(0.1, 1, length.out = 40)
+)
+knots <- c(0, 2.5, 5, 7.5, 10)
+
+# IWP in `age` whose effect scales with `exposure`
+terms <- rsiwp(x = "age", mult = "exposure", knots = knots)
+names(terms)
+
+dim(design(terms[[1]], dat))
+dim(precision(terms[[1]], dat))
+theta_info(terms[[1]])
+}
