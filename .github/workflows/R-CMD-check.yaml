@@ -383,7 +383,16 @@ jobs:
       - name: Build function reference site
         if: ${{ matrix.config.id == 'ubuntu-cran' && success() && github.ref == 'refs/heads/main' }}
         run: |
-          Rscript -e 'if (!requireNamespace("pkgdown", quietly = TRUE)) install.packages("pkgdown")'
+          # pkgdown -> ragg/textshaping need these system libraries (the
+          # r-hub container does not ship them; without them the source
+          # install of textshaping/ragg fails).
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            pkg-config libfreetype6-dev libpng-dev libtiff-dev libjpeg-dev \
+            libwebp-dev libharfbuzz-dev libfribidi-dev libfontconfig1-dev \
+            libcurl4-openssl-dev libssl-dev libxml2-dev
+          Rscript -e 'install.packages("pkgdown", Ncpus = 2L)'
+          Rscript -e 'stopifnot(requireNamespace("pkgdown", quietly = TRUE))'
           Rscript -e '
             pkgdown::check_pkgdown("adlaplace")
             pkg <- pkgdown::as_pkgdown(
