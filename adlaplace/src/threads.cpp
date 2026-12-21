@@ -224,6 +224,7 @@ void cppad_parallel_setup(std::size_t num_threads) {
 //' @return \code{TRUE} if OpenMP was enabled at compile time, otherwise
 //'   \code{FALSE}.
 //' @export
+//' @family laplace pipeline
 // [[Rcpp::export(rng = false)]]
 bool has_openmp() {
 #ifdef _OPENMP

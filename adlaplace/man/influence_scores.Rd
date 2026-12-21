@@ -37,4 +37,18 @@ Scores are \eqn{\psi_u = -v^\top g_u}.
 \seealso{
 \code{\link{phi_gamma}}, \code{\link{amip_set}},
   \code{\link{grad_obs_units}}, \code{\link{ad_pack_drop}}
+
+Other inference:
+\code{\link[=ad_pack_drop]{ad_pack_drop()}},
+\code{\link[=aghq_ff]{aghq_ff()}},
+\code{\link[=amip_set]{amip_set()}},
+\code{\link[=deriv_scan_joint]{deriv_scan_joint()}},
+\code{\link[=deriv_scan_laplace]{deriv_scan_laplace()}},
+\code{\link[=grad_obs_units]{grad_obs_units()}},
+\code{\link[=laplace_half_H_inv]{laplace_half_H_inv()}},
+\code{\link[=mean_mvquad]{mean_mvquad()}},
+\code{\link[=phi_gamma]{phi_gamma()}},
+\code{\link[=rmvnldl]{rmvnldl()}},
+\code{\link[=takahashi_davis]{takahashi_davis()}}
 }
+\concept{inference}

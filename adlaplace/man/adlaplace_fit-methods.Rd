@@ -114,3 +114,13 @@ standard errors, applying the delta method.
   approximation with the pointwise mean in red. With no smooth terms it
   plots the random-effect modes.
 }
+\seealso{
+Other model fitting:
+\code{\link[=adlaplace]{adlaplace()}},
+\code{\link[=fit_outer]{fit_outer()}},
+\code{\link[=format_parameters]{format_parameters()}},
+\code{\link[=sim_fit]{sim_fit()}},
+\code{\link[=sim_iid]{sim_iid()}},
+\code{\link[=sim_random]{sim_random()}}
+}
+\concept{model fitting}

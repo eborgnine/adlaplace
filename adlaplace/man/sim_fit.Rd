@@ -25,3 +25,13 @@ Draws random effects from the Laplace approximation and evaluates the
 linear predictor on \code{x} by summing fixed (\eqn{\beta}) and random
 (\eqn{\gamma}) contributions from each model term.
 }
+\seealso{
+Other model fitting:
+\code{\link[=adlaplace]{adlaplace()}},
+\code{\link{adlaplace_fit-methods}},
+\code{\link[=fit_outer]{fit_outer()}},
+\code{\link[=format_parameters]{format_parameters()}},
+\code{\link[=sim_iid]{sim_iid()}},
+\code{\link[=sim_random]{sim_random()}}
+}
+\concept{model fitting}

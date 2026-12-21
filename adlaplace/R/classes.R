@@ -8,6 +8,8 @@
 #'   allowed levels of the \code{model_role} factor on \code{model_term}
 #'   objects, indicating a fixed effect, a random effect, or the response.
 #' @export
+#' @family extension API
+#' @keywords internal
 .model_role_levels <- c("fixed", "random", "response")
 
 NULL
@@ -40,6 +42,7 @@ NULL
 #'   Empty means all ones.
 #' @importClassesFrom Matrix Matrix CsparseMatrix ngCMatrix dgCMatrix
 #' @exportClass density_data
+#' @family laplace pipeline
 setClass(
   "density_data",
   slots = c(
@@ -73,6 +76,8 @@ setClass(
 #' @exportClass ad_pack_ptr
 #' @seealso \code{\link{ad_pack_ptr}}, \code{\link{ad_pack}},
 #'   \code{\link{clone_ad_pack_ptr}}
+#' @family extension API
+#' @keywords internal
 setClass("ad_pack_ptr", contains = "externalptr")
 
 #' AD function with Hessian templates attached
@@ -97,6 +102,8 @@ setClass("ad_pack_ptr", contains = "externalptr")
 #'   when the handle is built from a model-data bundle, otherwise empty.
 #' @importClassesFrom Matrix dgCMatrix ngCMatrix
 #' @exportClass ad_pack
+#' @family extension API
+#' @keywords internal
 setClass(
   "ad_pack",
   slots = c(
@@ -125,6 +132,8 @@ setClass(
 #' @slot levels Character vector of unique levels for the grouping variable
 #' @slot labels Character vector of formatted labels for the levels
 #' @exportClass by_group
+#' @family extension API
+#' @keywords internal
 setClass(
   "by_group",
   slots = list(
@@ -165,6 +174,8 @@ setClass(
 #' @slot package Package whose \code{.so} records AD tapes for this term
 #'   (default \code{"adlaplace"} for built-in densities).
 #' @exportClass model_term
+#' @family extension API
+#' @keywords internal
 setClass("model_term",
   slots = list(
     name = "character",
@@ -209,6 +220,8 @@ setClass("model_term",
 #' @param data A data frame containing the variables.
 #' @return Method-specific return values.
 #' @name model-generics
+#' @family extension API
+#' @keywords internal
 NULL
 
 #' @rdname model-generics
@@ -309,6 +322,8 @@ setMethod("extra_density", "model_term", function(term) {
 #' @name by_group
 #' @rdname by_group
 #' @export
+#' @family extension API
+#' @keywords internal
 NULL
 
 #' @rdname by_group

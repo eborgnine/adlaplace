@@ -75,3 +75,18 @@ contains terms \code{exposure * cos(2 * pi * h * x / period)}.
 \item{\code{ref_mult}}{Value subtracted from \code{mult}.}
 }}
 
+\seealso{
+Other model terms:
+\code{\link{biv_iid-class}},
+\code{\link{fpoly-class}},
+\code{\link{iid-class}},
+\code{\link{intercept-class}},
+\code{\link[=iwp]{iwp()}},
+\code{\link{iwp-class}},
+\code{\link{linear-class}},
+\code{\link{prior-class}},
+\code{\link[=psd]{psd()}},
+\code{\link[=psd_prior]{psd_prior()}},
+\code{\link{rpoly-class}}
+}
+\concept{model terms}

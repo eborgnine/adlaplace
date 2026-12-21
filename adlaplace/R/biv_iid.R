@@ -9,6 +9,7 @@
 #' @aliases biv_iid
 #' @docType class
 #' @exportClass biv_iid
+#' @family model terms
 NULL
 
 setClass(

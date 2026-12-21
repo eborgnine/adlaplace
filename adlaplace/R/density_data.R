@@ -7,6 +7,7 @@ NULL
 #' @param ... Unused; for S4 generic compatibility.
 #' @return Named list with \code{n_beta}, \code{n_gamma}, and \code{n_theta}.
 #' @export
+#' @family laplace pipeline
 setGeneric("sizes", function(x, ...) standardGeneric("sizes"))
 
 #' @rdname sizes

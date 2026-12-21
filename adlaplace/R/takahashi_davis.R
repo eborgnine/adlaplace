@@ -41,6 +41,7 @@ chol_pattern_ldl <- function(Q) {
 #'   factor). When `NULL`, the symbolic factor is computed from `Q`.
 #' @return A `dgCMatrix` of the selected inverse.
 #' @export
+#' @family inference
 takahashi_davis <- function(Q, chol = NULL) {
   Q <- methods::as(Q, "CsparseMatrix")
   if (nrow(Q) != ncol(Q)) {

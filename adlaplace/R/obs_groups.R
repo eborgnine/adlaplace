@@ -32,6 +32,7 @@ default_obs_groups <- function(n_obs) {
 #'   bundle, or an \code{"adlaplace_fit"}.
 #' @return Integer length-1 count of units.
 #' @export
+#' @family laplace pipeline
 n_obs_units <- function(data) {
   obs <- .resolve_obs_density(data)
   elgm <- obs@elgm_matrix
@@ -61,6 +62,7 @@ n_obs_units <- function(data) {
 #' @seealso \code{\link{n_obs_units}}, \code{\link{grad_obs_units}},
 #'   \code{\link{ad_pack_drop}}
 #' @export
+#' @family laplace pipeline
 obs_groups_units <- function(
   n_domain,
   units = NULL,
@@ -313,6 +315,7 @@ ensure_config_obs_groups <- function(
 #' G <- obs_groups(A, num_shards = 3)
 #' G
 #' @export
+#' @family laplace pipeline
 obs_groups <- function(A, elgm_matrix, num_shards, min_shards = 0) {
   if (!missing(elgm_matrix)) {
     if (is.null(nrow(A)) || nrow(elgm_matrix) != nrow(A)) {

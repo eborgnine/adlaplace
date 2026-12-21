@@ -53,3 +53,18 @@ Evaluates \code{\link{log_lik_laplace}(deriv = TRUE)} while varying one
 coordinate of the outer parameter vector (beta, theta only; gammas are
 profiled out). Returns plain matrices shaped for \code{matplot()}/\code{matlines()}.
 }
+\seealso{
+Other inference:
+\code{\link[=ad_pack_drop]{ad_pack_drop()}},
+\code{\link[=aghq_ff]{aghq_ff()}},
+\code{\link[=amip_set]{amip_set()}},
+\code{\link[=deriv_scan_joint]{deriv_scan_joint()}},
+\code{\link[=grad_obs_units]{grad_obs_units()}},
+\code{\link[=influence_scores]{influence_scores()}},
+\code{\link[=laplace_half_H_inv]{laplace_half_H_inv()}},
+\code{\link[=mean_mvquad]{mean_mvquad()}},
+\code{\link[=phi_gamma]{phi_gamma()}},
+\code{\link[=rmvnldl]{rmvnldl()}},
+\code{\link[=takahashi_davis]{takahashi_davis()}}
+}
+\concept{inference}

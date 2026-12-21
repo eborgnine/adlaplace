@@ -49,4 +49,13 @@ average of several packs) and returns the standard \code{par_info} /
 }
 \seealso{
 \code{\link{adlaplace}}, \code{\link{outer_fn}}
+
+Other model fitting:
+\code{\link[=adlaplace]{adlaplace()}},
+\code{\link{adlaplace_fit-methods}},
+\code{\link[=format_parameters]{format_parameters()}},
+\code{\link[=sim_fit]{sim_fit()}},
+\code{\link[=sim_iid]{sim_iid()}},
+\code{\link[=sim_random]{sim_random()}}
 }
+\concept{model fitting}

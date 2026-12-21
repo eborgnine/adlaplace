@@ -27,3 +27,23 @@ Column \eqn{2j-1} is \eqn{\cos(2\pi h_j u / \mathrm{period})} and column
 \code{harmonics}. No column names and no exposure multiplier: those belong
 to [sinusoids()].
 }
+\seealso{
+Other extension API:
+\code{\link{.model_role_levels}},
+\code{\link{ad_pack-class}},
+\code{\link{ad_pack_ptr-class}},
+\code{\link[=add_by_levels]{add_by_levels()}},
+\code{\link[=by_group]{by_group()}},
+\code{\link{by_group-class}},
+\code{\link[=group_gamma_labels]{group_gamma_labels()}},
+\code{\link[=group_index]{group_index()}},
+\code{\link[=hinv_trace_index]{hinv_trace_index()}},
+\code{\link{model-generics}},
+\code{\link{model_term-class}},
+\code{\link[=ref_align]{ref_align()}},
+\code{\link[=scatter_by_group]{scatter_by_group()}},
+\code{\link[=strip_term_name]{strip_term_name()}},
+\code{\link[=term_data_setup]{term_data_setup()}}
+}
+\concept{extension API}
+\keyword{internal}

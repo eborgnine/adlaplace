@@ -8,6 +8,7 @@
 #' @docType class
 #' @title Hyperparameter prior term
 #' @exportClass prior
+#' @family model terms
 NULL
 
 setClass(

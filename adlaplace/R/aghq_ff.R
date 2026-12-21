@@ -28,6 +28,7 @@
 #'
 #' @seealso \code{\link{log_lik_laplace}}, \code{\link{adlaplace}}
 #' @export
+#' @family inference
 aghq_ff <- function(fit, control_inner = NULL) {
   if (!inherits(fit, "adlaplace_fit")) {
     stop("`fit` must be an adlaplace_fit object", call. = FALSE)

@@ -19,6 +19,7 @@
 #'   \item{\code{beta_info(term, data)}}{Extracts beta parameter information}
 #'   \item{\code{random_info(term, data)}}{Extracts random effects information}
 #' }
+#' @family model terms
 NULL
 
 
@@ -158,6 +159,7 @@ setMethod("random_info", "intercept", function(term, data) {
 #'   \item{\code{beta_info(term, data)}}{Extracts beta parameter information}
 #'   \item{\code{random_info(term, data)}}{Extracts random effects information}
 #' }
+#' @family model terms
 NULL
 
 setClass("linear",
@@ -318,6 +320,7 @@ setMethod("random_info", "linear", function(term, data) {
 #'   \item{\code{beta_info(term, data)}}{Extracts beta parameter information}
 #'   \item{\code{random_info(term, data)}}{Extracts random effects information}
 #' }
+#' @family model terms
 NULL
 
 setClass("fpoly",

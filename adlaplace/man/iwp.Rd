@@ -67,3 +67,18 @@ knots <- seq(0, 1, length.out = 5)
 iwp_term <- iwp(x = "age", knots = knots)
 iwp_term
 }
+\seealso{
+Other model terms:
+\code{\link{biv_iid-class}},
+\code{\link{fpoly-class}},
+\code{\link{iid-class}},
+\code{\link{intercept-class}},
+\code{\link{iwp-class}},
+\code{\link{linear-class}},
+\code{\link{prior-class}},
+\code{\link[=psd]{psd()}},
+\code{\link[=psd_prior]{psd_prior()}},
+\code{\link{rpoly-class}},
+\code{\link{sinusoids-class}}
+}
+\concept{model terms}

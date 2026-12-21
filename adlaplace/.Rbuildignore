@@ -19,3 +19,6 @@
 ^src/.*\.so$
 ^src/.*\.dll$
 ^tests/testthat/_snaps$
+^_pkgdown\.yml$
+^pkgdown$
+^docs$

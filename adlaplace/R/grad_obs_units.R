@@ -43,6 +43,7 @@
 #'
 #' @seealso \code{\link{grad}}, \code{\link{inner_opt}}, \code{\link{ad_pack}}
 #' @export
+#' @family inference
 grad_obs_units <- function(
   data,
   x,

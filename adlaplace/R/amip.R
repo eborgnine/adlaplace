@@ -19,6 +19,7 @@ NULL
 #' @seealso \code{\link{influence_scores}}, \code{\link{amip_set}},
 #'   \code{\link{design}}, \code{\link{sim_random}}
 #' @export
+#' @family inference
 phi_gamma <- function(fit, term = NULL, new_x = NULL, coef = NULL) {
   if (!inherits(fit, "adlaplace_fit")) {
     stop("`fit` must be an adlaplace_fit object", call. = FALSE)
@@ -112,6 +113,7 @@ phi_gamma <- function(fit, term = NULL, new_x = NULL, coef = NULL) {
 #' @seealso \code{\link{phi_gamma}}, \code{\link{amip_set}},
 #'   \code{\link{grad_obs_units}}, \code{\link{ad_pack_drop}}
 #' @export
+#' @family inference
 influence_scores <- function(
   fit,
   a,
@@ -209,6 +211,7 @@ influence_scores <- function(
 #'   \code{alpha} is \code{NA}.
 #' @seealso \code{\link{influence_scores}}, \code{\link{ad_pack_drop}}
 #' @export
+#' @family inference
 amip_set <- function(psi, phi) {
   psi <- as.numeric(psi)
   phi <- as.numeric(phi)[1L]
@@ -259,6 +262,7 @@ amip_set <- function(psi, phi) {
 #' @seealso \code{\link{obs_groups_units}}, \code{\link{influence_scores}},
 #'   \code{\link{amip_set}}
 #' @export
+#' @family inference
 ad_pack_drop <- function(fit, drop, num_threads = NULL, verbose = FALSE) {
   if (!inherits(fit, "adlaplace_fit")) {
     stop("`fit` must be an adlaplace_fit object", call. = FALSE)

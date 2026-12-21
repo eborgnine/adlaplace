@@ -39,3 +39,13 @@ Poisson observation model term
 }
 }
 
+\seealso{
+Other response families:
+\code{\link{binomial-class}},
+\code{\link[=dirichlet_multinom]{dirichlet_multinom()}},
+\code{\link{dirichlet_multinom-class}},
+\code{\link{gamma_response-class}},
+\code{\link{gaussian-class}},
+\code{\link{nbinom-class}}
+}
+\concept{response families}

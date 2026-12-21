@@ -26,6 +26,18 @@ Built HTML vignettes (from CI):
 - [Bayesian Bernoulli mixed model for the bacteria data](https://eborgnine.github.io/adlaplace/adlaplace/bacteria.html)
 - [Equivalence to Conditional Gamma-Poisson Model](https://eborgnine.github.io/adlaplace/adlaplace/dirichlet_multinom.html)
 
+## Function reference
+
+The reference is grouped by audience: fitting, response families, terms,
+priors, inference, simulation, the step-by-step Laplace pipeline, and a
+separate "Extending adlaplace" section for backend authors:
+
+- [Function reference](https://eborgnine.github.io/adlaplace/adlaplace/api/reference/index.html)
+
+In R, start with `?"adlaplace-package"`; extension-only topics are tagged
+internal: they are not listed by `help(package = "adlaplace")`, but
+`?group_index`, `?model_term`, etc. still work.
+
 ## Dependencies
 
 - **RCppAD** — `Imports` + `LinkingTo`; provides `#include <cppad/cppad.hpp>`.

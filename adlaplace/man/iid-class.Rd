@@ -61,3 +61,18 @@ Creates and manages IID (independent and identically distributed) random effects
 \item \code{theta_info(iid)}: Extracts theta parameter information for iid term
 
 }}
+\seealso{
+Other model terms:
+\code{\link{biv_iid-class}},
+\code{\link{fpoly-class}},
+\code{\link{intercept-class}},
+\code{\link[=iwp]{iwp()}},
+\code{\link{iwp-class}},
+\code{\link{linear-class}},
+\code{\link{prior-class}},
+\code{\link[=psd]{psd()}},
+\code{\link[=psd_prior]{psd_prior()}},
+\code{\link{rpoly-class}},
+\code{\link{sinusoids-class}}
+}
+\concept{model terms}

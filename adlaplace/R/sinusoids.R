@@ -14,6 +14,8 @@
 #' @return A numeric matrix with \code{length(x)} rows and
 #'   \code{2 * length(harmonics)} columns.
 #' @export
+#' @family extension API
+#' @keywords internal
 sinusoid_basis <- function(x, period, harmonics = 1L, ref_value = 0) {
   x <- as.numeric(x)
   if (any(!is.finite(x))) {
@@ -110,6 +112,7 @@ sinusoid_basis <- function(x, period, harmonics = 1L, ref_value = 0) {
 #' @slot ref_mult Value subtracted from \code{mult}.
 #' @exportClass sinusoids
 #' @rdname sinusoids-class
+#' @family model terms
 setClass(
   "sinusoids",
   slots = list(

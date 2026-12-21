@@ -65,6 +65,7 @@ adlaplace_attach_hessian <- function(handle, hessian_pack) {
 #' @param handle External pointer of class \code{ad_pack_ptr}.
 #' @return Integer count of groups (shards).
 #' @export
+#' @family laplace pipeline
 n_groups <- function(handle) {
     .Call(`_adlaplace_n_groups`, handle)
 }
@@ -256,6 +257,7 @@ create_ad_shard_random_mult <- function(model, config) {
 #' \pkg{trustOptim}.
 #'
 #' @export
+#' @family laplace pipeline
 inner_opt <- function(parameters, gamma, ad_pack, control = NULL, deriv = FALSE, verbose = FALSE, return_hessians = TRUE) {
     .Call(`_adlaplace_inner_opt`, parameters, gamma, ad_pack, control, deriv, verbose, return_hessians)
 }
@@ -291,6 +293,7 @@ latch_parallel_threads <- function(requested) {
 #' @return \code{TRUE} if OpenMP was enabled at compile time, otherwise
 #'   \code{FALSE}.
 #' @export
+#' @family laplace pipeline
 has_openmp <- function() {
     .Call(`_adlaplace_has_openmp`)
 }

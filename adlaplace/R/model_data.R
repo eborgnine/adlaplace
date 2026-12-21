@@ -33,6 +33,7 @@
 #'   data = dat
 #' )
 #' names(md$terms)
+#' @family laplace pipeline
 model_data <- function(formula, data, verbose = FALSE, na_omit = TRUE) {
   formula_in <- formula
   the_terms <- parse_model_terms(formula, verbose = verbose)

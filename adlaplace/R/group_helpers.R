@@ -37,6 +37,8 @@ by_column_name <- function(term) {
 #' @return \code{term}, with \code{@by} levels and labels filled when they
 #'   were empty.
 #' @export
+#' @family extension API
+#' @keywords internal
 add_by_levels <- function(term, data) {
   if (!"by" %in% methods::slotNames(term)) {
     return(term)
@@ -108,6 +110,8 @@ add_by_levels <- function(term, data) {
 #' @return Integer vector of length \code{nrow(data)}, with values in
 #'   \code{1:length(levels)}.
 #' @export
+#' @family extension API
+#' @keywords internal
 group_index <- function(data, by, levels) {
   by <- as.character(by)[1L]
   if (!length(by) || is.na(by) || !by %in% names(data)) {
@@ -142,6 +146,8 @@ group_index <- function(data, by, levels) {
 #' @return A \code{dgCMatrix} with \code{ncol(B) * n_levels} columns.
 #'   Column names are left unset.
 #' @export
+#' @family extension API
+#' @keywords internal
 scatter_by_group <- function(B, group, n_levels) {
   n_levels <- as.integer(n_levels)[1L]
   if (length(n_levels) != 1L || is.na(n_levels) || n_levels < 1L) {
@@ -197,6 +203,8 @@ scatter_by_group <- function(B, group, n_levels) {
 #' @return Character vector of length \code{length(base_labels) * length(by_labels)},
 #'   each entry \code{paste0(base, "_g", group)}.
 #' @export
+#' @family extension API
+#' @keywords internal
 group_gamma_labels <- function(base_labels, by_labels) {
   base_labels <- as.character(base_labels)
   by_labels <- as.character(by_labels)

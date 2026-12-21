@@ -15,6 +15,7 @@
 #' @return A list with data frames \code{parameters} and \code{gamma}, or
 #'   \code{list()} when \code{info} is missing or incomplete.
 #' @export
+#' @family model fitting
 format_parameters <- function(
   info,
   full_parameters = NULL,

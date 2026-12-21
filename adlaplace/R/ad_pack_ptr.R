@@ -38,6 +38,7 @@ NULL
 #'   defaults to zeros (\code{info$gamma} has no \code{init} column).
 #' @return External pointer of class \code{ad_pack_ptr}.
 #' @export
+#' @family laplace pipeline
 ad_pack_ptr <- function(data, config = NULL, info = NULL) {
   if (missing(data) || !is(data, "density_data")) {
     stop("`data` must be an density_data object", call. = FALSE)
@@ -99,6 +100,7 @@ ad_pack_ptr <- function(data, config = NULL, info = NULL) {
 #' @seealso \code{\link{clone_ad_pack_ptr}}, \code{\link{ad_pack}}
 #' @export
 #' @method c ad_pack_ptr
+#' @family laplace pipeline
 c.ad_pack_ptr <- function(x, ...) {
   dots <- list(...)
   if (length(dots) == 0L) {
@@ -127,6 +129,7 @@ c.ad_pack_ptr <- function(x, ...) {
 #' @param x An \code{ad_pack_ptr} object.
 #' @return A new \code{ad_pack_ptr}.
 #' @export
+#' @family laplace pipeline
 clone_ad_pack_ptr <- function(x) {
   if (!inherits(x, "ad_pack_ptr")) {
     stop("`x` must be an ad_pack_ptr object")

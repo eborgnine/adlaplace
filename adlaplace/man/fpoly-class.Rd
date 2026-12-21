@@ -79,3 +79,18 @@ The following methods are available for `fpoly` objects:
 # Create a fixed polynomial term
 fpoly_term <- fpoly(x = "temp", p = 3, ref_value = 15)
 }
+\seealso{
+Other model terms:
+\code{\link{biv_iid-class}},
+\code{\link{iid-class}},
+\code{\link{intercept-class}},
+\code{\link[=iwp]{iwp()}},
+\code{\link{iwp-class}},
+\code{\link{linear-class}},
+\code{\link{prior-class}},
+\code{\link[=psd]{psd()}},
+\code{\link[=psd_prior]{psd_prior()}},
+\code{\link{rpoly-class}},
+\code{\link{sinusoids-class}}
+}
+\concept{model terms}

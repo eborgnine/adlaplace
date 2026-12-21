@@ -77,6 +77,7 @@ half_H_inv_from_ldl <- function(ldl) {
 #' @seealso \code{\link[Matrix]{Cholesky}}, \code{\link{log_lik_laplace}},
 #'   \code{\link{adlaplace}}
 #' @export
+#' @family inference
 rmvnldl <- function(n, mean = 0, chol_prec, fit) {
   if (!missing(fit)) {
     mean <- fit$gamma
@@ -165,6 +166,7 @@ full_parameters_from_gamma <- function(gamma_row, parameters, n_beta, n_theta) {
 #' @seealso \code{\link{log_lik_laplace}}, \code{\link{inner_opt}},
 #'   \code{\link{joint_log_dens}}, \code{\link{rmvnldl}}
 #' @export
+#' @family inference
 mean_mvquad <- function(parameters,
                         mode,
                         cov,

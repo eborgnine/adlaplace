@@ -16,6 +16,7 @@
 #'   \item{\code{ad_kind}}{Character scalar \code{"observations"}.}
 #'   \item{\code{package}}{Character scalar \code{"adlaplace"}.}
 #' }
+#' @family response families
 NULL
 
 setClass(
@@ -49,6 +50,7 @@ setClass(
 #' @param log Whether theta is optimized on the log scale.
 #' @return A \code{dirichlet_multinom} object.
 #' @export
+#' @family response families
 dirichlet_multinom <- function(x,
                                by,
                                init = 1e-3,

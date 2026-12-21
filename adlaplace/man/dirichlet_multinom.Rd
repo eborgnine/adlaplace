@@ -35,3 +35,13 @@ A \code{dirichlet_multinom} object.
 \description{
 Dirichlet-multinomial case-crossover response term
 }
+\seealso{
+Other response families:
+\code{\link{binomial-class}},
+\code{\link{dirichlet_multinom-class}},
+\code{\link{gamma_response-class}},
+\code{\link{gaussian-class}},
+\code{\link{nbinom-class}},
+\code{\link{poisson-class}}
+}
+\concept{response families}

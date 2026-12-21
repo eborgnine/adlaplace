@@ -67,6 +67,7 @@
 #' @name outer_optim_wrappers
 #' @rdname outer_optim_wrappers
 #' @export
+#' @family laplace pipeline
 outer_fn <- function(
   x, config, cache, ad_pack, control_inner = list(), ...
 ) {
@@ -109,6 +110,7 @@ outer_fn <- function(
 #' @seealso \code{\link{log_lik_laplace}}, \code{\link{inner_opt}},
 #'   \code{\link{outer_fn}}
 #' @export
+#' @family laplace pipeline
 laplace_loglik <- function(
   ad_pack,
   par,
@@ -400,6 +402,7 @@ warn_if_inner_status <- function(result) {
 #' \code{\link{ad_pack}}, \code{\link{inner_opt}}
 #'
 #' @export
+#' @family laplace pipeline
 log_lik_laplace <- function(
   x,
   config = list(),
@@ -644,6 +647,7 @@ log_lik_deriv <- function(
 #'
 #' @seealso \code{\link{log_lik_laplace}}, \code{\link{rmvnldl}}
 #' @export
+#' @family inference
 laplace_half_H_inv <- function(laplace) {
   if (!is.list(laplace)) {
     stop("laplace must be a list (output of log_lik_laplace)", call. = FALSE)

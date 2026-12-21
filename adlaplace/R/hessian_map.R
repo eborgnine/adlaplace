@@ -312,6 +312,8 @@ trace_columns_from_pattern <- function(
 #' @param H_inv Symbolic upper triangle of the joint inverse Hessian.
 #' @return An integer vector, or \code{NULL}.
 #' @export
+#' @family extension API
+#' @keywords internal
 setGeneric(
   "hinv_trace_index",
   function(shard, H_inv) standardGeneric("hinv_trace_index")

@@ -38,6 +38,7 @@ fd_midpoint <- function(y, grid) {
 #'   \item{fd_grad}{\code{(n-1) x length(x)} midpoint slopes of \code{grad}.}
 #'   \item{hess_row}{\code{n x length(x)} AD Hessian rows for \code{index}.}
 #' @export
+#' @family inference
 deriv_scan_joint <- function(ad_pack,
                              x,
                              index,
@@ -137,6 +138,7 @@ deriv_scan_joint <- function(ad_pack,
 #'   \item{fd_u}{Midpoint slopes of \code{u_hat}.}
 #'   \item{mid_result}{Full \code{log_lik_laplace} result at the middle grid point.}
 #' @export
+#' @family inference
 deriv_scan_laplace <- function(ad_pack,
                                x,
                                index,

@@ -131,4 +131,13 @@ confint(fit)
 \seealso{
 \code{\link{summary.adlaplace_fit}}, \code{\link{predict.adlaplace_fit}},
   \code{\link{log_lik_laplace}}, \code{\link{model_data}}, \code{\link{fit_outer}}
+
+Other model fitting:
+\code{\link{adlaplace_fit-methods}},
+\code{\link[=fit_outer]{fit_outer()}},
+\code{\link[=format_parameters]{format_parameters()}},
+\code{\link[=sim_fit]{sim_fit()}},
+\code{\link[=sim_iid]{sim_iid()}},
+\code{\link[=sim_random]{sim_random()}}
 }
+\concept{model fitting}

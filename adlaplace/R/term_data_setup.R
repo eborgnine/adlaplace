@@ -9,6 +9,7 @@
 #' @param active Logical; when \code{FALSE}, returns \code{theta_info} unchanged.
 #' @return A copy of \code{theta_info} with selected entries logged.
 #' @export
+#' @family laplace pipeline
 apply_theta_log <- function(theta_info, cols = "init", active = TRUE) {
   if (!active || nrow(theta_info) == 0L) {
     return(theta_info)
@@ -347,6 +348,8 @@ build_parameters_info <- function(beta_df, theta_df, names_common) {
 #'   \code{upper} are already on the optimization (log) scale where \code{log}
 #'   is \code{TRUE}.
 #' @export
+#' @family extension API
+#' @keywords internal
 term_data_setup <- function(formula, data, verbose = FALSE) {
   formula_in <- formula
   terms <- parse_term_data_setup_terms(formula, verbose = verbose)

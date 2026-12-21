@@ -22,6 +22,7 @@
 #' \describe{
 #'   \item{\code{size}}{Optional column name for per-observation trial counts.}
 #' }
+#' @family response families
 NULL
 
 setClass(
@@ -91,6 +92,7 @@ binom <- function(x, size = NULL) {
 #'   \item{\code{ad_pack}}{Character scalar \code{"poisson_obs"}.}
 #'   \item{\code{ad_kind}}{Character scalar \code{"observations"}.}
 #' }
+#' @family response families
 NULL
 
 setClass(
@@ -149,6 +151,7 @@ pois <- function(x) {
 #'   \item{\code{ad_pack}}{Character scalar \code{"gaussian_obs"}.}
 #'   \item{\code{ad_kind}}{Character scalar \code{"observations"}.}
 #' }
+#' @family response families
 NULL
 
 setClass(
@@ -236,6 +239,7 @@ setMethod("theta_info", "gaussian", function(term) {
 #'   \item{\code{ad_pack}}{Character scalar \code{"nbinom_obs"}.}
 #'   \item{\code{ad_kind}}{Character scalar \code{"observations"}.}
 #' }
+#' @family response families
 NULL
 
 setClass(
@@ -317,6 +321,7 @@ setMethod("theta_info", "nbinom", function(term) {
 #' @aliases gamma_response
 #' @docType class
 #' @exportClass gamma_response
+#' @family response families
 NULL
 
 setClass(
@@ -349,6 +354,7 @@ setClass(
 #' @param log Whether each coefficient of variation is optimized on the log scale.
 #' @return A \code{gamma_response} object.
 #' @export
+#' @family response families
 gamma_response <- function(x,
                   by = NULL,
                   init = 0.05,

@@ -105,6 +105,7 @@ NULL
 #' confint(fit)
 #' }
 #' @export
+#' @family model fitting
 adlaplace <- function(
   formula,
   data,
@@ -269,6 +270,7 @@ adlaplace <- function(
 #'
 #' @seealso \code{\link{adlaplace}}, \code{\link{outer_fn}}
 #' @export
+#' @family model fitting
 fit_outer <- function(
   fn,
   gr,

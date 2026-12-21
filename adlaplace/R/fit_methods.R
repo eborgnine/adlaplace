@@ -58,6 +58,7 @@ NULL
 #' }
 #'
 #' @name adlaplace_fit-methods
+#' @family model fitting
 NULL
 
 .fit_transform_idx <- function(object) {

@@ -18,6 +18,7 @@
 #' replace_vars(terms, c(sqrt_pm = "sqrt_pm_s1"))
 #'
 #' @export
+#' @family laplace pipeline
 setGeneric("replace_vars", function(x, map) standardGeneric("replace_vars"))
 
 #' @noRd

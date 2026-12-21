@@ -18,6 +18,7 @@
 #'
 #' @seealso [psd_prior()], [iwp()]
 #' @export
+#' @family model terms
 setGeneric("psd", function(term, h, x = NULL, sd = 1, ...) {
   standardGeneric("psd")
 })
@@ -82,6 +83,7 @@ setMethod("psd", "iwp", function(term, h, x = NULL, sd = 1, ...) {
 #' @return A [prior()] term targeting the SD theta of `term`.
 #' @seealso [psd()], [prior()]
 #' @export
+#' @family model terms
 psd_prior <- function(term, u, alpha = 0.5, h, x = NULL) {
   if (is.list(term) && !is.object(term)) {
     term <- psd_term_from_list(term)

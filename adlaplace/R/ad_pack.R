@@ -494,6 +494,7 @@ new_ad_pack_from_ptr <- function(
 #'   \code{ad_pack_ptr} shards to combine before attaching templates.
 #' @return Object of class \code{ad_pack}.
 #' @export
+#' @family laplace pipeline
 setGeneric(
   "ad_pack",
   function(x, config = NULL, num_threads = 1L,
@@ -750,6 +751,7 @@ setMethod(
 #' @return A new \code{ad_pack}.
 #' @seealso \code{\link{ad_pack}}, \code{\link{replace_vars}}
 #' @export
+#' @family laplace pipeline
 ad_pack_set_X <- function(
   ad_pack,
   model_data,
@@ -814,6 +816,7 @@ ad_pack_set_X <- function(
 #'
 #' @name adlaplace_cpp
 #' @return See individual functions.
+#' @family laplace pipeline
 NULL
 
 #' @rdname adlaplace_cpp

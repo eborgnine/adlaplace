@@ -40,3 +40,23 @@ shard defines \code{\link{hinv_trace_index}}).}
 when the handle is built from a model-data bundle, otherwise empty.}
 }}
 
+\seealso{
+Other extension API:
+\code{\link{.model_role_levels}},
+\code{\link{ad_pack_ptr-class}},
+\code{\link[=add_by_levels]{add_by_levels()}},
+\code{\link[=by_group]{by_group()}},
+\code{\link{by_group-class}},
+\code{\link[=group_gamma_labels]{group_gamma_labels()}},
+\code{\link[=group_index]{group_index()}},
+\code{\link[=hinv_trace_index]{hinv_trace_index()}},
+\code{\link{model-generics}},
+\code{\link{model_term-class}},
+\code{\link[=ref_align]{ref_align()}},
+\code{\link[=scatter_by_group]{scatter_by_group()}},
+\code{\link[=sinusoid_basis]{sinusoid_basis()}},
+\code{\link[=strip_term_name]{strip_term_name()}},
+\code{\link[=term_data_setup]{term_data_setup()}}
+}
+\concept{extension API}
+\keyword{internal}

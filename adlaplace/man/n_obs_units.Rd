@@ -18,3 +18,27 @@ Units are ELGM stratum columns when \code{elgm_matrix} has columns;
 otherwise rows of the observation vector \code{y}. Same domain as
 \code{\link{grad_obs_units}}.
 }
+\seealso{
+Other laplace pipeline:
+\code{\link[=ad_pack]{ad_pack()}},
+\code{\link[=ad_pack_ptr]{ad_pack_ptr()}},
+\code{\link[=ad_pack_set_X]{ad_pack_set_X()}},
+\code{\link{adlaplace_cpp}},
+\code{\link[=apply_theta_log]{apply_theta_log()}},
+\code{\link[=c.ad_pack_ptr]{c.ad_pack_ptr()}},
+\code{\link[=clone_ad_pack_ptr]{clone_ad_pack_ptr()}},
+\code{\link[=collect_terms]{collect_terms()}},
+\code{\link{density_data-class}},
+\code{\link[=has_openmp]{has_openmp()}},
+\code{\link[=inner_opt]{inner_opt()}},
+\code{\link[=laplace_loglik]{laplace_loglik()}},
+\code{\link[=log_lik_laplace]{log_lik_laplace()}},
+\code{\link[=model_data]{model_data()}},
+\code{\link[=n_groups]{n_groups()}},
+\code{\link[=obs_groups]{obs_groups()}},
+\code{\link[=obs_groups_units]{obs_groups_units()}},
+\code{\link{outer_optim_wrappers}},
+\code{\link[=replace_vars]{replace_vars()}},
+\code{\link[=sizes]{sizes()}}
+}
+\concept{laplace pipeline}

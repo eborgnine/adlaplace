@@ -64,6 +64,7 @@ HTML vignettes are published by CI to GitHub Pages:
 
 Examples:
 
+- [adlaplace function reference](https://eborgnine.github.io/adlaplace/adlaplace/api/reference/index.html) (everyday API vs. extension API)
 - [adlaplace overview](https://eborgnine.github.io/adlaplace/adlaplace/adlaplace.html)
 - [Bayesian Bernoulli mixed model for the bacteria data](https://eborgnine.github.io/adlaplace/adlaplace/bacteria.html)
 - [Case-crossover models](https://eborgnine.github.io/adlaplace/adlaplace/casecrossover.html)

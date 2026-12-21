@@ -1,0 +1,167 @@
+# Function reference for adlaplace, grouped by audience.
+#
+# Built in CI (see .github/workflows/R-CMD-check.yaml) into
+# _site/adlaplace/api/, next to the vignette HTML staged under
+# _site/adlaplace/. Navbar hrefs below are relative to the site root
+# (_site/adlaplace/api/), hence the "../" prefix for vignettes.
+#
+# Topics tagged @keywords internal are hidden from `help(package = "adlaplace")`
+# and from pkgdown's default index, so they are listed explicitly here.
+# Root of the GitHub Pages site (must also appear in DESCRIPTION's URL field;
+# pkgdown::check_pkgdown() enforces that). The reference itself is served from
+# <url>adlaplace/api/. Using the root keeps CRAN's URL check happy before the
+# first deploy.
+url: https://eborgnine.github.io/adlaplace/
+
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [vignettes, reference, news]
+    right: [github]
+  components:
+    vignettes:
+      text: Vignettes
+      menu:
+        - text: Laplace approximations with adlaplace
+          href: ../adlaplace.html
+        - text: Case-crossover models
+          href: ../casecrossover.html
+        - text: Approximate maximum influence perturbations
+          href: ../casecrossover_amip.html
+        - text: Dirichlet-multinomial equivalence
+          href: ../dirichlet_multinom.html
+        - text: GAMM examples
+          href: ../gamm.html
+        - text: BYM disease mapping (Germany)
+          href: ../germany.html
+        - text: Bernoulli mixed model (bacteria)
+          href: ../bacteria.html
+
+reference:
+  - title: Overview
+    desc: Start here. The package overview links to every group below.
+    contents:
+      - adlaplace-package
+
+  - title: Fitting models
+    desc: The everyday entry point and the methods on fitted objects.
+    contents:
+      - adlaplace
+      - adlaplace_fit-methods
+      - fit_outer
+      - format_parameters
+
+  - title: Response families
+    desc: Observation models passed as the `family` of a model.
+    contents:
+      - binomial-class
+      - poisson-class
+      - gaussian-class
+      - nbinom-class
+      - gamma_response-class
+      - dirichlet_multinom
+      - dirichlet_multinom-class
+
+  - title: Fixed-effect terms
+    contents:
+      - intercept-class
+      - linear-class
+      - fpoly-class
+      - sinusoids-class
+
+  - title: Random-effect terms
+    contents:
+      - iid-class
+      - biv_iid-class
+      - iwp
+      - iwp-class
+      - rpoly-class
+
+  - title: Priors
+    contents:
+      - prior-class
+      - psd
+      - psd_prior
+
+  - title: Inference and diagnostics
+    desc: >
+      Derivative scans, posterior summaries, influence measures and
+      sparse-inverse helpers that operate on a fitted model.
+    contents:
+      - ad_pack_drop
+      - aghq_ff
+      - amip_set
+      - deriv_scan_joint
+      - deriv_scan_laplace
+      - grad_obs_units
+      - influence_scores
+      - laplace_half_H_inv
+      - mean_mvquad
+      - phi_gamma
+      - rmvnldl
+      - takahashi_davis
+
+  - title: Simulation
+    contents:
+      - sim_fit
+      - sim_iid
+      - sim_random
+
+  - title: Step-by-step Laplace pipeline
+    desc: >
+      The pieces `adlaplace()` assembles internally, for users who want to
+      build the AD tape, inner optimizer and outer objective by hand.
+    contents:
+      - model_data
+      - density_data-class
+      - obs_groups
+      - obs_groups_units
+      - n_obs_units
+      - replace_vars
+      - collect_terms
+      - apply_theta_log
+      - sizes
+      - ad_pack
+      - ad_pack_ptr
+      - ad_pack_set_X
+      - clone_ad_pack_ptr
+      - c.ad_pack_ptr
+      - n_groups
+      - adlaplace_cpp
+      - inner_opt
+      - laplace_loglik
+      - log_lik_laplace
+      - outer_optim_wrappers
+      - has_openmp
+
+  - title: Datasets
+    contents:
+      - germany
+      - london
+      - gamm
+
+  - title: Extending adlaplace
+    desc: >
+      Classes, generics and helpers for writing new model terms, as done in
+      adlaplaceFem, adlaplaceHgp and adlaplaceExample. These topics are
+      marked internal and are not shown in `help(package = "adlaplace")`.
+    contents:
+      - model_term-class
+      - model-generics
+      - ad_pack-class
+      - ad_pack_ptr-class
+      - .model_role_levels
+      - by_group
+      - by_group-class
+      - group_index
+      - add_by_levels
+      - scatter_by_group
+      - group_gamma_labels
+      - hinv_trace_index
+      - hessian_map
+      - ref_align
+      - sinusoid_basis
+      - strip_term_name
+      - term_data_setup

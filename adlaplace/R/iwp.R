@@ -40,6 +40,7 @@ setClass("iwp",
 #'     including \code{gamma_label}, the name of that coefficient in a fitted
 #'     model.}
 #' }
+#' @family model terms
 NULL
 
 #' Integrated Wiener Process Term Constructor
@@ -74,6 +75,7 @@ NULL
 #' iwp_term <- iwp(x = "age", knots = knots)
 #' iwp_term
 #' @export
+#' @family model terms
 iwp <- function(
   x, p = 2,
   ref_value = 0,
@@ -272,6 +274,7 @@ compute_weights_precision <- function(knots) {
 #'
 #' @export
 #' @keywords internal
+#' @family extension API
 ref_align <- function(ref_value, knots) {
   knots[which.min(abs(knots - ref_value))]
 }

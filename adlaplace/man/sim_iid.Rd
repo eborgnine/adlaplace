@@ -41,4 +41,13 @@ IID rows are those with \code{model == "iid"} in
 }
 \seealso{
 \code{\link{sim_random}}, \code{\link{rmvnldl}}, \code{\link{iid}}
+
+Other model fitting:
+\code{\link[=adlaplace]{adlaplace()}},
+\code{\link{adlaplace_fit-methods}},
+\code{\link[=fit_outer]{fit_outer()}},
+\code{\link[=format_parameters]{format_parameters()}},
+\code{\link[=sim_fit]{sim_fit()}},
+\code{\link[=sim_random]{sim_random()}}
 }
+\concept{model fitting}

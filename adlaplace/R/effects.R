@@ -1,9 +1,10 @@
-#' Per-shard layout for AD density evaluation
+#' Strip quotes from term names
 #'
 #' @param x Character vector of term names.
 #' @return Character vector with surrounding quotes removed.
 #' @keywords internal
 #' @export
+#' @family extension API
 strip_term_name <- function(x) {
   x <- as.character(x)
   gsub("^\"|\"$", "", x)
@@ -28,6 +29,7 @@ strip_term_name <- function(x) {
 #' @return List of model term objects
 #'
 #' @export
+#' @family laplace pipeline
 collect_terms <- function(formula, verbose = FALSE) {
   if (!methods::is(formula, "formula")) {
     warning("formula must be of class formula")

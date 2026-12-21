@@ -30,4 +30,18 @@ returning a [prior()] term with rate
 }
 \seealso{
 [psd()], [prior()]
+
+Other model terms:
+\code{\link{biv_iid-class}},
+\code{\link{fpoly-class}},
+\code{\link{iid-class}},
+\code{\link{intercept-class}},
+\code{\link[=iwp]{iwp()}},
+\code{\link{iwp-class}},
+\code{\link{linear-class}},
+\code{\link{prior-class}},
+\code{\link[=psd]{psd()}},
+\code{\link{rpoly-class}},
+\code{\link{sinusoids-class}}
 }
+\concept{model terms}

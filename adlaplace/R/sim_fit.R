@@ -46,6 +46,7 @@ outer_par_from_fit <- function(fit) {
 #'   simulated values (fixed-effect contributions are constant across columns).
 #'
 #' @export
+#' @family model fitting
 sim_fit <- function(x, data, fit, n = 500L) {
   outer_par <- outer_par_from_fit(fit)
   gamma_sims <- rmvnldl(
@@ -207,6 +208,7 @@ sim_global_envelope <- function(sim, coverage) {
 #' @seealso \code{\link{rmvnldl}}, \code{\link{sim_fit}}, \code{\link{sim_iid}},
 #'   \code{\link{design}}
 #' @export
+#' @family model fitting
 sim_random <- function(
   x,
   fit,

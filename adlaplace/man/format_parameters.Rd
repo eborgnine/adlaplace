@@ -32,3 +32,13 @@ A list with data frames \code{parameters} and \code{gamma}, or
 Maps flat Laplace parameter vectors onto labeled tables from \code{info}
 (as stored on \code{ad_pack@info} or \code{model_data()$term_data$info}).
 }
+\seealso{
+Other model fitting:
+\code{\link[=adlaplace]{adlaplace()}},
+\code{\link{adlaplace_fit-methods}},
+\code{\link[=fit_outer]{fit_outer()}},
+\code{\link[=sim_fit]{sim_fit()}},
+\code{\link[=sim_iid]{sim_iid()}},
+\code{\link[=sim_random]{sim_random()}}
+}
+\concept{model fitting}

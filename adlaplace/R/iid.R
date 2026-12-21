@@ -5,6 +5,7 @@
 #' @aliases iid
 #' @exportClass iid
 #' @export
+#' @family model terms
 setClass("iid",
   slots = list(),
   contains = "model_term",

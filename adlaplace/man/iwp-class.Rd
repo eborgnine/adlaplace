@@ -63,3 +63,18 @@ The following methods are available for `iwp` objects:
 }
 }
 
+\seealso{
+Other model terms:
+\code{\link{biv_iid-class}},
+\code{\link{fpoly-class}},
+\code{\link{iid-class}},
+\code{\link{intercept-class}},
+\code{\link[=iwp]{iwp()}},
+\code{\link{linear-class}},
+\code{\link{prior-class}},
+\code{\link[=psd]{psd()}},
+\code{\link[=psd_prior]{psd_prior()}},
+\code{\link{rpoly-class}},
+\code{\link{sinusoids-class}}
+}
+\concept{model terms}

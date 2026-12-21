@@ -16,6 +16,7 @@
 #'   \item{\code{beta_info(term, data)}}{Extracts beta parameter information}
 #'   \item{\code{random_info(term, data)}}{Extracts random effects information}
 #' }
+#' @family model terms
 NULL
 
 setClass("rpoly",

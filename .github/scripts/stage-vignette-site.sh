@@ -86,6 +86,11 @@ EOF
   for pkg in "${staged[@]}"; do
     echo "  <h2>${pkg}</h2>"
     echo "  <ul>"
+    # The pkgdown function reference for adlaplace is built into
+    # adlaplace/api/ by a later CI step (see R-CMD-check.yaml).
+    if [ "$pkg" = "adlaplace" ]; then
+      echo "    <li><a href=\"${pkg}/api/reference/index.html\">Function reference</a> (everyday and extension API)</li>"
+    fi
     # Prefer listing *.html that look like vignettes (skip index.html if any)
     while IFS= read -r html; do
       base=$(basename "$html")

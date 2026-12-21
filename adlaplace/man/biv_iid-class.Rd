@@ -64,3 +64,18 @@ One pair of coefficients per level of \code{x}, ordered station-major and
 \item \code{random_info(biv_iid)}: One latent coefficient per station-pollutant pair.
 
 }}
+\seealso{
+Other model terms:
+\code{\link{fpoly-class}},
+\code{\link{iid-class}},
+\code{\link{intercept-class}},
+\code{\link[=iwp]{iwp()}},
+\code{\link{iwp-class}},
+\code{\link{linear-class}},
+\code{\link{prior-class}},
+\code{\link[=psd]{psd()}},
+\code{\link[=psd_prior]{psd_prior()}},
+\code{\link{rpoly-class}},
+\code{\link{sinusoids-class}}
+}
+\concept{model terms}

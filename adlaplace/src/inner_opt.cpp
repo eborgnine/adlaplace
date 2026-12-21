@@ -476,6 +476,7 @@ InnerOptResult inner_opt(const std::vector<double> &parameters,
 //' \pkg{trustOptim}.
 //'
 //' @export
+//' @family laplace pipeline
 // [[Rcpp::export]]
 Rcpp::List inner_opt(const Rcpp::NumericVector parameters,
                      const Rcpp::NumericVector gamma, const Rcpp::S4 &ad_pack,

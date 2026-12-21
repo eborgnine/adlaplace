@@ -123,6 +123,7 @@ rmvn_cov <- function(n, mean, cov) {
 #'
 #' @seealso \code{\link{sim_random}}, \code{\link{rmvnldl}}, \code{\link{iid}}
 #' @export
+#' @family model fitting
 sim_iid <- function(
   fit,
   n = 500L,

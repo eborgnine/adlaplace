@@ -376,6 +376,26 @@ jobs:
         if: ${{ matrix.config.id == 'ubuntu-cran' && success() && github.ref == 'refs/heads/main' }}
         run: bash .github/scripts/stage-vignette-site.sh
 
+      # Function reference grouped by audience (everyday vs. extension API),
+      # configured in adlaplace/_pkgdown.yml. Built after the vignette staging
+      # step because that script recreates _site/. Vignettes stay under
+      # _site/adlaplace/; the reference goes to _site/adlaplace/api/.
+      - name: Build function reference site
+        if: ${{ matrix.config.id == 'ubuntu-cran' && success() && github.ref == 'refs/heads/main' }}
+        run: |
+          Rscript -e 'if (!requireNamespace("pkgdown", quietly = TRUE)) install.packages("pkgdown")'
+          Rscript -e '
+            pkgdown::check_pkgdown("adlaplace")
+            pkg <- pkgdown::as_pkgdown(
+              "adlaplace",
+              override = list(destination = file.path(normalizePath("_site"), "adlaplace", "api"))
+            )
+            pkgdown::init_site(pkg)
+            pkgdown::build_home(pkg)
+            pkgdown::build_reference(pkg, devel = FALSE, preview = FALSE)
+            pkgdown::build_news(pkg, preview = FALSE)
+          '
+
       - name: Upload Pages artifact
         if: ${{ matrix.config.id == 'ubuntu-cran' && success() && github.ref == 'refs/heads/main' }}
         uses: actions/upload-pages-artifact@v5
