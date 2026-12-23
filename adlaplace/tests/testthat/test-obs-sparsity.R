@@ -106,7 +106,7 @@ glm_obs_setup <- function(family, compact_tape = TRUE, n = 36L, n_re = 8L,
     y <- rnorm(n, eta, sigma)
     theta <- log(sigma)
     theta_map <- Matrix::sparseMatrix(i = 1L, j = 1L, dims = c(1L, 1L))
-  } else if (identical(family, "nbinom_obs")) {
+  } else if (family %in% c("nbinom_obs", "nbinom_size_obs")) {
     y <- rnbinom(n, size = 5, mu = exp(pmin(eta, 3)))
     theta <- log(1 / sqrt(5))
     theta_map <- Matrix::sparseMatrix(i = 1L, j = 1L, dims = c(1L, 1L))
@@ -173,6 +173,12 @@ test_that("gaussian_obs analytic Hessian sparsity includes theta crosses", {
 test_that("nbinom_obs analytic Hessian sparsity includes theta crosses", {
   set.seed(14)
   fx <- glm_obs_setup("nbinom_obs", compact_tape = TRUE)
+  check_obs_sparsity(fx$model, fx$config, fx$x, expect_inner_diag = TRUE)
+})
+
+test_that("nbinom_size_obs analytic Hessian sparsity includes theta crosses", {
+  set.seed(14)
+  fx <- glm_obs_setup("nbinom_size_obs", compact_tape = TRUE)
   check_obs_sparsity(fx$model, fx$config, fx$x, expect_inner_diag = TRUE)
 })
 

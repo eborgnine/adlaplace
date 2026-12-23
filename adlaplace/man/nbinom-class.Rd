@@ -37,8 +37,15 @@ nbinom(
 A \code{nbinom} object.
 }
 \description{
-Model term for the observation-level negative binomial log density
-registered as \code{nbinom_obs}.
+Model term for the observation-level negative binomial log
+density registered as \code{nbinom_obs}. The hyperparameter is the
+overdispersion standard deviation \code{s = exp(log_theta)} on the log
+scale. With mean \code{mu = exp(eta)}, the log density is
+\code{y * eta - (y + 1/s^2) * log(1 + mu * s^2) + sum_{j=1}^{y-1} log(1 + j * s^2) - lgamma(y + 1)}.
+The implementation evaluates \code{log(1 + mu * s^2)} as
+\code{softplus(eta + 2 * log(s))} and never forms the size \code{1/s^2}
+inside \code{lgamma}. If \code{s^2} is zero or non-finite, the Poisson
+limit \code{y * eta - mu - lgamma(y + 1)} is used.
 
 Creates a response term wired to the \code{nbinom_obs} AD shard.
 }
@@ -65,6 +72,7 @@ Other response families:
 \code{\link{dirichlet_multinom-class}},
 \code{\link{gamma_response-class}},
 \code{\link{gaussian-class}},
+\code{\link{nbinom_size-class}},
 \code{\link{poisson-class}}
 }
 \concept{response families}

@@ -108,7 +108,7 @@ CppAD::vector<CppAD::AD<double>> gaussian_extra(
   return result;
 }
 
-CppAD::vector<CppAD::AD<double>> nbinom_obs(
+CppAD::vector<CppAD::AD<double>> nbinom_size_obs(
   const CppAD::vector<CppAD::AD<double>>& x,
   const density_data& model,
   const Config& config,
@@ -140,7 +140,7 @@ CppAD::vector<CppAD::AD<double>> nbinom_obs(
   return result;
 }
 
-CppAD::vector<CppAD::AD<double>> nbinom_extra(
+CppAD::vector<CppAD::AD<double>> nbinom_size_extra(
   const CppAD::vector<CppAD::AD<double>>& x,
   const density_data& model,
   const Config& config) {
@@ -167,6 +167,69 @@ CppAD::vector<CppAD::AD<double>> nbinom_extra(
 
   CppAD::vector<CppAD::AD<double>> result(1);
   result[0] = logDens1 + logDens2;
+  return result;
+}
+
+CppAD::vector<CppAD::AD<double>> nbinom_obs(
+  const CppAD::vector<CppAD::AD<double>>& x,
+  const density_data& model,
+  const Config& config,
+  const size_t Dgroup) {
+
+  const CppAD::AD<double> logTheta = log_theta_ad(x, model, config);
+  const CppAD::AD<double> sd2 = CppAD::exp(CppAD::AD<double>(2.0) * logTheta);
+  const CppAD::AD<double> invSd2 = CppAD::exp(CppAD::AD<double>(-2.0) * logTheta);
+  const CppAD::AD<double> twoLogTheta = CppAD::AD<double>(2.0) * logTheta;
+
+  const size_t ny = model.y.size();
+  const auto range = obs_range(config, ny, Dgroup);
+  const bool have_shards = config.obs_groups.ncol() > 0;
+
+  CppAD::AD<double> resultValue = 0.0;
+  for (size_t DI = range.first; DI < range.second; ++DI) {
+    const size_t Dobs = have_shards ? static_cast<size_t>(config.obs_groups.i[DI]) : DI;
+    const CppAD::AD<double> eta = eta_at(x, model, Dobs);
+    const CppAD::AD<double> y = CppAD::AD<double>(model.y[Dobs]);
+    const CppAD::AD<double> poisson = y * eta - CppAD::exp(eta);
+    const CppAD::AD<double> nbinom =
+      y * eta - (y + invSd2) * adlaplace::softplus(eta + twoLogTheta);
+    resultValue += CppAD::CondExpGt(
+      sd2, CppAD::AD<double>(0.0), nbinom, poisson);
+  }
+
+  CppAD::vector<CppAD::AD<double>> result(1);
+  result[0] = resultValue;
+  return result;
+}
+
+CppAD::vector<CppAD::AD<double>> nbinom_extra(
+  const CppAD::vector<CppAD::AD<double>>& x,
+  const density_data& model,
+  const Config& config) {
+
+  const CppAD::AD<double> logTheta = log_theta_ad(x, model, config);
+  const CppAD::AD<double> sd2 = CppAD::exp(CppAD::AD<double>(2.0) * logTheta);
+
+  const std::size_t ny = model.y.size();
+  CppAD::AD<double> logDens = 0.0;
+  for (std::size_t D = 0; D < ny; ++D) {
+    const double y = model.y[D];
+    CppAD::AD<double> rising = 0.0;
+    if (y > 1.0) {
+      const int ymax = static_cast<int>(std::llround(y));
+      for (int j = 1; j < ymax; ++j) {
+        rising += CppAD::log1p(CppAD::AD<double>(j) * sd2);
+      }
+    }
+    const CppAD::AD<double> poisson = CppAD::AD<double>(-std::lgamma(y + 1.0));
+    const CppAD::AD<double> nbinom =
+      rising + CppAD::AD<double>(-std::lgamma(y + 1.0));
+    logDens += CppAD::CondExpGt(
+      sd2, CppAD::AD<double>(0.0), nbinom, poisson);
+  }
+
+  CppAD::vector<CppAD::AD<double>> result(1);
+  result[0] = logDens;
   return result;
 }
 

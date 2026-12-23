@@ -16,6 +16,7 @@ extern ad_shard* adlaplace_make_ad_shard(AdTape&&);
 
 static LogDensObsFn resolve_obs_density(const std::string& name) {
   if (name == "nbinom_obs") return nbinom_obs;
+  if (name == "nbinom_size_obs") return nbinom_size_obs;
   if (name == "poisson_obs") return poisson_obs;
   if (name == "gaussian_obs") return gaussian_obs;
   if (name == "binomial_obs") return binomial_obs;
@@ -26,6 +27,7 @@ static LogDensObsFn resolve_obs_density(const std::string& name) {
 
 static LogDensSingleDataFn resolve_extra_density(const std::string& name) {
   if (name == "nbinom_extra") return nbinom_extra;
+  if (name == "nbinom_size_extra") return nbinom_size_extra;
   if (name == "gaussian_extra") return gaussian_extra;
   if (name == "dirichlet_multinomial_extra") return dirichlet_multinomial_extra;
   if (name == "exp_prior") return exp_prior;

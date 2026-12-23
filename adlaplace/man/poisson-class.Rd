@@ -46,6 +46,7 @@ Other response families:
 \code{\link{dirichlet_multinom-class}},
 \code{\link{gamma_response-class}},
 \code{\link{gaussian-class}},
-\code{\link{nbinom-class}}
+\code{\link{nbinom-class}},
+\code{\link{nbinom_size-class}}
 }
 \concept{response families}

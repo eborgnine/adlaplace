@@ -13,7 +13,7 @@
 #' \code{vcov}, \code{confint}, \code{summary}, \code{predict}, \code{plot}).
 #' \itemize{
 #'   \item Response families: \code{\link{normal}}, \code{\link{pois}},
-#'     \code{\link{binom}}, \code{\link{nbinom}},
+#'     \code{\link{binom}}, \code{\link{nbinom}}, \code{\link{nbinom_size}},
 #'     \code{\link{gamma_response}}, \code{\link{dirichlet_multinom}}.
 #'   \item Fixed effects: \code{\link{intercept}}, \code{\link{linear}},
 #'     \code{\link{fpoly}}, \code{\link{sinusoids}}.

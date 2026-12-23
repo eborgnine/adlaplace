@@ -212,7 +212,7 @@ obs_hessian_sparsity(
   const bool is_glm =
     dens == "poisson_obs" || dens == "binomial_obs";
   const bool is_theta_glm =
-    dens == "gaussian_obs" || dens == "nbinom_obs";
+    dens == "gaussian_obs" || dens == "nbinom_obs" || dens == "nbinom_size_obs";
   const bool is_gamma = dens == "gamma_obs";
   const bool is_dm = dens == "dirichlet_multinomial";
 

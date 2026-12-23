@@ -46,17 +46,22 @@ f(y;\mu,r) =  & \log\Gamma(y + r) - \log\Gamma(r) - \log\Gamma(y + 1)
 \end{aligned}
 $$
 
-**SD $\theta$** ($r = 1/\theta^2$).
+**SD $\theta$** ($r = 1/\theta^2$). The default family `nbinom()` uses this
+sd-stable form, which remains evaluable as $\theta \to 0$ (Poisson limit):
 
 $$
-\begin{aligned}
-f(y;\mu,\theta) =  & \log\Gamma\left(y + \theta^{-2}\right) - \log\Gamma\left(\theta^{-2}\right) - \log\Gamma(y + 1) 
-	+ \theta^{-2} \log\left(\frac{\theta^{-2}}{\theta^{-2} + \mu}\right)
-	+ y \log\left(\frac{\mu}{\theta^{-2} + \mu}\right) \\
-	= &  \log\Gamma\left(y + \theta^{-2}\right) - \log\Gamma\left(\theta^{-2}\right) - \log\Gamma(y + 1)
-	- 2 \theta^{-2} \log \theta - \theta^{-2} \log\left(\theta^{-2} + \mu\right) + y \log(\mu) - y \log\left(\theta^{-2} + \mu\right)
-\end{aligned}
+\log f(y\mid\mu,\theta)
+=
+y\eta
+- \Bigl(y + \frac{1}{\theta^2}\Bigr)\log(1 + \mu \theta^2)
++ \sum_{j=1}^{y-1}\log(1 + j \theta^2)
+- \log\Gamma(y+1),
 $$
+
+with $\eta = \log\mu$. The size formula above is the `nbinom_size()`
+parameterization. Observation and extra shards split the sd density as
+`nbinom_obs` $= y\eta - (y + 1/\theta^2)\log(1 + \mu\theta^2)$ and
+`nbinom_extra` $= \sum_i\bigl[\sum_{j=1}^{y_i-1}\log(1 + j\theta^2) - \log\Gamma(y_i+1)\bigr]$.
 
 The linear predictor is $\eta = X\beta + A\gamma$, with two independent random-effect
 groups in $A$ and log-standard-deviation parameters for each group plus a global

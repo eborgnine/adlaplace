@@ -226,8 +226,15 @@ setMethod("theta_info", "gaussian", function(term) {
 
 #' Negative binomial observation model term
 #'
-#' @description Model term for the observation-level negative binomial log density
-#' registered as \code{nbinom_obs}.
+#' @description Model term for the observation-level negative binomial log
+#' density registered as \code{nbinom_obs}. The hyperparameter is the
+#' overdispersion standard deviation \code{s = exp(log_theta)} on the log
+#' scale. With mean \code{mu = exp(eta)}, the log density is
+#' \code{y * eta - (y + 1/s^2) * log(1 + mu * s^2) + sum_{j=1}^{y-1} log(1 + j * s^2) - lgamma(y + 1)}.
+#' The implementation evaluates \code{log(1 + mu * s^2)} as
+#' \code{softplus(eta + 2 * log(s))} and never forms the size \code{1/s^2}
+#' inside \code{lgamma}. If \code{s^2} is zero or non-finite, the Poisson
+#' limit \code{y * eta - mu - lgamma(y + 1)} is used.
 #' @name nbinom-class
 #' @aliases nbinom
 #' @docType class
@@ -298,6 +305,96 @@ setMethod("theta_info", "nbinom", function(term) {
   data.frame(
     term = term@name,
     model = "nbinom",
+    label = term@label,
+    init = term@init,
+    lower = term@lower,
+    upper = term@upper,
+    parscale = term@parscale,
+    model_role = term@model_role,
+    log = term@log,
+    stringsAsFactors = FALSE
+  )
+})
+
+#' Size-parameterized negative binomial observation model term
+#'
+#' @description Model term for the observation-level negative binomial log
+#' density registered as \code{nbinom_size_obs}. The hyperparameter is still
+#' the overdispersion standard deviation \code{s}, but the density is
+#' evaluated from the size \code{r = 1/s^2}:
+#' \code{lgamma(y + r) - lgamma(r) - lgamma(y + 1) + r * log(r) - (y + r) * log(r + mu) + y * log(mu)}.
+#' Prefer \code{\link{nbinom}} when \code{s} may be close to zero.
+#' @name nbinom_size-class
+#' @aliases nbinom_size
+#' @docType class
+#' @title Size-parameterized negative binomial observation term
+#' @exportClass nbinom_size
+#'
+#' @section Slots (inherited from \code{model}):
+#' \describe{
+#'   \item{\code{ad_pack}}{Character scalar \code{"nbinom_size_obs"}.}
+#'   \item{\code{ad_kind}}{Character scalar \code{"observations"}.}
+#' }
+#' @family response families
+NULL
+
+setClass(
+  "nbinom_size",
+  contains = "model_term",
+  prototype = prototype(
+    knots = numeric(0),
+    ref_value = numeric(0),
+    p.order = as.integer(1),
+    init = numeric(0),
+    lower = numeric(0),
+    upper = numeric(0),
+    parscale = numeric(0),
+    model_role = factor("response", levels = .model_role_levels),
+    density = "nbinom_size_obs",
+    ad_kind = "observations"
+  )
+)
+
+#' Size-parameterized negative binomial observation term constructor
+#'
+#' @description Creates a response term wired to the \code{nbinom_size_obs}
+#' AD shard. Arguments match \code{\link{nbinom}}.
+#' @rdname nbinom_size-class
+#' @param x Outcome variable name.
+#' @param init Initial value for the overdispersion parameter (log-SD scale).
+#' @param lower Lower bound for the overdispersion parameter.
+#' @param upper Upper bound for the overdispersion parameter.
+#' @param parscale Parameter scale for optimization.
+#' @param log Whether theta is optimized on the log scale.
+#' @param term A model term object (S4 methods).
+#' @return A \code{nbinom_size} object.
+#' @export
+nbinom_size <- function(x,
+                        init = .my_theta_init,
+                        lower = .my_theta_lower,
+                        upper = .my_theta_upper,
+                        parscale = .my_theta_parscale,
+                        log = TRUE) {
+  x <- strip_term_name(as.character(x))
+  methods::new(
+    "nbinom_size",
+    name = x,
+    label = paste(x, "nbinom_size_sd", sep = "_"),
+    formula = stats::as.formula(paste(x, "~."), env = new.env()),
+    init = init,
+    lower = lower,
+    upper = upper,
+    parscale = parscale,
+    log = log
+  )
+}
+
+#' @describeIn nbinom_size-class Theta info for the overdispersion parameter.
+#' @export
+setMethod("theta_info", "nbinom_size", function(term) {
+  data.frame(
+    term = term@name,
+    model = "nbinom_size",
     label = term@label,
     init = term@init,
     lower = term@lower,

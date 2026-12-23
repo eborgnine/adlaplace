@@ -70,6 +70,7 @@ Other response families:
 \code{\link{dirichlet_multinom-class}},
 \code{\link{gamma_response-class}},
 \code{\link{nbinom-class}},
+\code{\link{nbinom_size-class}},
 \code{\link{poisson-class}}
 }
 \concept{response families}
