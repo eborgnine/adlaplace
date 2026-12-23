@@ -31,6 +31,14 @@
 #'   \code{cache$d_neg_log_lik} for the latest combined objective/gradient evaluation.
 #'   For multi-pack / modular objectives, use one \code{cache} environment per
 #'   \code{ad_pack}; \code{cache$gamma} is that pack's inner warm start.
+#' @param trace_file Optional path. When not \code{NULL}, \code{outer_gr()}
+#'   appends one line per evaluation: the objective, the parameters, and the
+#'   gradient, on the scale passed by the optimizer. \code{outer_fn()} ignores
+#'   it, because \code{\link[stats]{optim}} passes \code{...} to both functions
+#'   and the objective is already known when the gradient is computed.
+#'   Evaluations that fall back to a finite penalty are not written.
+#'   \code{\link{adlaplace}()} creates this file and reads it back into
+#'   \code{fit$details$outer_trace}.
 #'
 #' @return
 #' \itemize{
@@ -69,7 +77,7 @@
 #' @export
 #' @family laplace pipeline
 outer_fn <- function(
-  x, config, cache, ad_pack, control_inner = list(), ...
+  x, config, cache, ad_pack, control_inner = list(), trace_file = NULL, ...
 ) {
   assign("last_par_fn", x, cache)
   result <- .outer_fg(
@@ -146,7 +154,7 @@ laplace_loglik <- function(
 #' @rdname outer_optim_wrappers
 #' @export
 outer_gr <- function(
-  x, config, cache, ad_pack, control_inner = list(), ...
+  x, config, cache, ad_pack, control_inner = list(), trace_file = NULL, ...
 ) {
   assign("last_par_gr", x, cache)
   result <- .outer_fg(
@@ -157,6 +165,12 @@ outer_gr <- function(
     control_inner = control_inner,
     ...
   )
+  # Penalty rows carry an artificial objective and a zero gradient.
+  if (!is.null(trace_file) && !isTRUE(result$penalty)) {
+    .append_outer_trace(
+      trace_file, result$neg_log_lik, as.numeric(x), result$d_neg_log_lik
+    )
+  }
   result$d_neg_log_lik
 }
 
@@ -302,7 +316,8 @@ warn_if_inner_status <- function(result) {
       return(list(
         neg_log_lik = penalty + 1e6,
         d_neg_log_lik = rep(0, n_par),
-        inner_opt = list(solution = cache$gamma)
+        inner_opt = list(solution = cache$gamma),
+        penalty = TRUE
       ))
     }
     stop(err_msg, call. = FALSE)

@@ -92,7 +92,7 @@ vcov.adlaplace_fit <- function(object, transform = FALSE, ...) {
   vc <- object$details$vcov
   if (is.null(vc)) {
     stop(
-      "no outer Hessian available; refit with hessian = TRUE",
+      "no outer Hessian available; refit with hessian = TRUE or call outer_hessian()",
       call. = FALSE
     )
   }
@@ -256,6 +256,7 @@ summary.adlaplace_fit <- function(object, level = 0.95, ...) {
     },
     error = object$details$error,
     max_grad = if (!is.null(grad)) suppressWarnings(max(abs(grad))) else NA_real_,
+    hessian_source = object$details$hessian_source,
     level = level
   )
   class(out) <- "summary.adlaplace_fit"
@@ -285,6 +286,9 @@ print.summary.adlaplace_fit <- function(
       "  max|gradient|:", format(x$max_grad, digits = 3L),
       "\n\n"
     )
+  }
+  if (identical(x$hessian_source, "trace")) {
+    cat("Standard errors approximated from the optimization trace.\n\n")
   }
   cat(
     "Coefficients (natural scale, ",

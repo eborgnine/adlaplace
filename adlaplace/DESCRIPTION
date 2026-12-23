@@ -1,8 +1,8 @@
 Package: adlaplace
 Type: Package
 Title: Laplace Approximations Using Automatic Differentiation
-Version: 0.8.2
-Date: 2026-12-21
+Version: 0.8.3
+Date: 2026-12-23
 Authors@R: person(given="Patrick", family="Brown", email="patrick.borgnine@gmail.com", role=c("aut","cre","cph"))
 Maintainer: Patrick Brown <patrick.borgnine@gmail.com>
 Description: Computes Laplace-approximate maximum likelihood for hierarchical
@@ -64,6 +64,7 @@ Collate:
     'iwp.R'
     'london-data.R'
     'mvn_utils.R'
+    'outer_trace.R'
     'prepare_model_rows.R'
     'prior.R'
     'psd.R'

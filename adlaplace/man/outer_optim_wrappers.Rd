@@ -6,9 +6,25 @@
 \alias{outer_gr}
 \title{Outer objective and gradient wrappers}
 \usage{
-outer_fn(x, config, cache, ad_pack, control_inner = list(), ...)
+outer_fn(
+  x,
+  config,
+  cache,
+  ad_pack,
+  control_inner = list(),
+  trace_file = NULL,
+  ...
+)
 
-outer_gr(x, config, cache, ad_pack, control_inner = list(), ...)
+outer_gr(
+  x,
+  config,
+  cache,
+  ad_pack,
+  control_inner = list(),
+  trace_file = NULL,
+  ...
+)
 }
 \arguments{
 \item{x}{Numeric outer parameter vector \code{c(beta, theta)}.}
@@ -28,6 +44,15 @@ For multi-pack / modular objectives, use one \code{cache} environment per
 
 \item{control_inner}{A list of control options forwarded to the \code{control}
 argument of \code{\link{log_lik_laplace}} for the inner optimization.}
+
+\item{trace_file}{Optional path. When not \code{NULL}, \code{outer_gr()}
+appends one line per evaluation: the objective, the parameters, and the
+gradient, on the scale passed by the optimizer. \code{outer_fn()} ignores
+it, because \code{\link[stats]{optim}} passes \code{...} to both functions
+and the objective is already known when the gradient is computed.
+Evaluations that fall back to a finite penalty are not written.
+\code{\link{adlaplace}()} creates this file and reads it back into
+\code{fit$details$outer_trace}.}
 
 \item{...}{Additional arguments forwarded to \code{\link{log_lik_laplace}}
 (for example \code{data} or \code{package}).}

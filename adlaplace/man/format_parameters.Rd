@@ -37,6 +37,9 @@ Other model fitting:
 \code{\link[=adlaplace]{adlaplace()}},
 \code{\link{adlaplace_fit-methods}},
 \code{\link[=fit_outer]{fit_outer()}},
+\code{\link[=outer_hessian]{outer_hessian()}},
+\code{\link[=refit_simplex]{refit_simplex()}},
+\code{\link[=scan_outer]{scan_outer()}},
 \code{\link[=sim_fit]{sim_fit()}},
 \code{\link[=sim_iid]{sim_iid()}},
 \code{\link[=sim_random]{sim_random()}}

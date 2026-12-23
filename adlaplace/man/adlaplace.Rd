@@ -13,6 +13,7 @@ adlaplace(
   method = "L-BFGS-B",
   hessian = NULL,
   start = NULL,
+  trace_file = NULL,
   verbose = FALSE,
   na_omit = TRUE
 )
@@ -56,6 +57,15 @@ information used by \code{\link{vcov.adlaplace_fit}},
 \code{nrow(par_info)}. When \code{NULL} (default), term \code{init} values
 are used.}
 
+\item{trace_file}{Optional path for the outer optimization trace. Every
+gradient evaluation appends the objective, the parameters and the
+gradient. When \code{NULL} (default), a temporary file is used and deleted
+before \code{adlaplace()} returns. A path you supply is kept, and rows
+already in that file are left out of this fit's trace. The trace is
+stored as \code{details$outer_trace} and is used by
+\code{\link{outer_hessian}()}, \code{\link{scan_outer}()} and
+\code{\link{refit_simplex}()}.}
+
 \item{verbose}{Logical, print progress.}
 
 \item{na_omit}{Passed to \code{\link{model_data}()}.}
@@ -70,7 +80,7 @@ An object of class \code{"adlaplace_fit"}: a list with components
   \item{nobs}{Number of observations.}
   \item{details}{Laplace evaluation at the optimum, including
     \code{outer_opt}, \code{inner_opt}, \code{vcov}, \code{log_lik},
-    \code{gradient}, and \code{hessian}.}
+    \code{gradient}, \code{hessian}, and \code{outer_trace}.}
   \item{model_data, ad_pack, config, cache}{Objects needed by the accessor
     methods and for warm restarts.}
 }
@@ -136,6 +146,9 @@ Other model fitting:
 \code{\link{adlaplace_fit-methods}},
 \code{\link[=fit_outer]{fit_outer()}},
 \code{\link[=format_parameters]{format_parameters()}},
+\code{\link[=outer_hessian]{outer_hessian()}},
+\code{\link[=refit_simplex]{refit_simplex()}},
+\code{\link[=scan_outer]{scan_outer()}},
 \code{\link[=sim_fit]{sim_fit()}},
 \code{\link[=sim_iid]{sim_iid()}},
 \code{\link[=sim_random]{sim_random()}}

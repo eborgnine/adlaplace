@@ -34,7 +34,10 @@ fit_outer(
 \code{par_meta$init}.}
 
 \item{...}{Extra arguments forwarded to \code{fn} / \code{gr} / \code{optimHess}
-(e.g. \code{config}, \code{ad_pack}, \code{cache}, \code{control_inner}).}
+(e.g. \code{config}, \code{ad_pack}, \code{cache}, \code{control_inner},
+\code{trace_file}). When \code{hessian = TRUE}, the evaluations made by
+\code{optimHess} are passed the same arguments, so they reach
+\code{trace_file} too.}
 }
 \value{
 A list with components \code{opt}, \code{par_info}, \code{vcov}, and
@@ -54,6 +57,9 @@ Other model fitting:
 \code{\link[=adlaplace]{adlaplace()}},
 \code{\link{adlaplace_fit-methods}},
 \code{\link[=format_parameters]{format_parameters()}},
+\code{\link[=outer_hessian]{outer_hessian()}},
+\code{\link[=refit_simplex]{refit_simplex()}},
+\code{\link[=scan_outer]{scan_outer()}},
 \code{\link[=sim_fit]{sim_fit()}},
 \code{\link[=sim_iid]{sim_iid()}},
 \code{\link[=sim_random]{sim_random()}}

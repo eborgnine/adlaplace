@@ -41,6 +41,14 @@ NULL
 #'   \code{c(beta, theta)} on the \emph{internal} (log-theta) scale, length
 #'   \code{nrow(par_info)}. When \code{NULL} (default), term \code{init} values
 #'   are used.
+#' @param trace_file Optional path for the outer optimization trace. Every
+#'   gradient evaluation appends the objective, the parameters and the
+#'   gradient. When \code{NULL} (default), a temporary file is used and deleted
+#'   before \code{adlaplace()} returns. A path you supply is kept, and rows
+#'   already in that file are left out of this fit's trace. The trace is
+#'   stored as \code{details$outer_trace} and is used by
+#'   \code{\link{outer_hessian}()}, \code{\link{scan_outer}()} and
+#'   \code{\link{refit_simplex}()}.
 #' @param verbose Logical, print progress.
 #' @param na_omit Passed to \code{\link{model_data}()}.
 #'
@@ -53,7 +61,7 @@ NULL
 #'   \item{nobs}{Number of observations.}
 #'   \item{details}{Laplace evaluation at the optimum, including
 #'     \code{outer_opt}, \code{inner_opt}, \code{vcov}, \code{log_lik},
-#'     \code{gradient}, and \code{hessian}.}
+#'     \code{gradient}, \code{hessian}, and \code{outer_trace}.}
 #'   \item{model_data, ad_pack, config, cache}{Objects needed by the accessor
 #'     methods and for warm restarts.}
 #' }
@@ -115,6 +123,7 @@ adlaplace <- function(
   method = "L-BFGS-B",
   hessian = NULL,
   start = NULL,
+  trace_file = NULL,
   verbose = FALSE,
   na_omit = TRUE
 ) {
@@ -170,6 +179,11 @@ adlaplace <- function(
     rep(0, nrow(md$term_data$info$gamma))
   }
 
+  trace <- .open_outer_trace(trace_file)
+  if (trace$temporary) {
+    on.exit(unlink(trace$file), add = TRUE)
+  }
+
   outer <- fit_outer(
     fn = outer_fn,
     gr = outer_gr,
@@ -181,8 +195,10 @@ adlaplace <- function(
     config = config,
     ad_pack = af,
     cache = cache,
-    control_inner = control_inner
+    control_inner = control_inner,
+    trace_file = trace$file
   )
+  outer_trace <- .read_outer_trace(trace$file, par_meta$label, skip = trace$skip)
 
   if (!is.null(outer$error)) {
     return(.adlaplace_fit_optim_failed(
@@ -196,10 +212,34 @@ adlaplace <- function(
       control_inner = control_inner,
       method = method,
       par_meta = par_meta,
-      cache = cache
+      cache = cache,
+      outer_trace = outer_trace
     ))
   }
 
+  .finish_adlaplace_fit(
+    cl = cl,
+    formula = formula,
+    md = md,
+    af = af,
+    config = config,
+    control = control,
+    control_inner = control_inner,
+    method = method,
+    cache = cache,
+    outer = outer,
+    outer_trace = outer_trace
+  )
+}
+
+#' Full Laplace evaluation at the optimum and assembly of an adlaplace_fit
+#'
+#' Shared by \code{\link{adlaplace}()} and \code{\link{refit_simplex}()}.
+#'
+#' @noRd
+.finish_adlaplace_fit <- function(
+    cl, formula, md, af, config, control, control_inner, method,
+    cache, outer, outer_trace) {
   # Full Laplace evaluation at the MLE for fit$details
   details <- log_lik_laplace(
     x = outer$opt$par,
@@ -220,6 +260,7 @@ adlaplace <- function(
 
   details$outer_opt <- outer$opt
   details$vcov <- outer$vcov
+  details$outer_trace <- outer_trace
 
   out <- list(
     call = cl,
@@ -262,7 +303,10 @@ adlaplace <- function(
 #' @param start Optional starting values on the internal scale; defaults to
 #'   \code{par_meta$init}.
 #' @param ... Extra arguments forwarded to \code{fn} / \code{gr} / \code{optimHess}
-#'   (e.g. \code{config}, \code{ad_pack}, \code{cache}, \code{control_inner}).
+#'   (e.g. \code{config}, \code{ad_pack}, \code{cache}, \code{control_inner},
+#'   \code{trace_file}). When \code{hessian = TRUE}, the evaluations made by
+#'   \code{optimHess} are passed the same arguments, so they reach
+#'   \code{trace_file} too.
 #'
 #' @return A list with components \code{opt}, \code{par_info}, \code{vcov}, and
 #'   \code{error} (character message when \code{optim} fails, otherwise
@@ -436,7 +480,8 @@ fit_outer <- function(
     control_inner,
     method,
     par_meta,
-    cache) {
+    cache,
+    outer_trace = NULL) {
   err_msg <- conditionMessage(err)
   labels <- par_meta$label
   last_x <- if (!is.null(cache$last_par_fn)) {
@@ -501,7 +546,10 @@ fit_outer <- function(
     control = control_use,
     control_inner = control_inner,
     method = method,
-    details = list(outer_opt = NULL, vcov = NULL, error = err_msg),
+    details = list(
+      outer_opt = NULL, vcov = NULL, error = err_msg,
+      outer_trace = outer_trace
+    ),
     par_info = par_info,
     gamma = stats::setNames(as.numeric(g), gamma_lab),
     nobs = length(md$term_data$y),

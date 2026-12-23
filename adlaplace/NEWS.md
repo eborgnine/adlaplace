@@ -1,3 +1,16 @@
+# adlaplace 0.8.3
+
+* Record the outer optimization trace: every gradient evaluation appends the
+  objective, the parameters and the gradient to a file, and `adlaplace()`
+  stores the rows in `details$outer_trace`. `trace_file` keeps the file;
+  otherwise a temporary file is used.
+* Add `outer_hessian()` to estimate the outer Hessian at the estimate from
+  the trace, without `optimHess()`. Directions that are flat, negatively
+  curved or barely explored give `NA` standard errors.
+* Add `scan_outer()` to evaluate poorly behaved directions on a wide grid,
+  looking for a maximum the optimizer missed, and `refit_simplex()` to
+  re-optimize with Nelder-Mead in those directions and finish with L-BFGS-B.
+
 # adlaplace 0.8.2
 
 * Stop stripping debug symbols from the shared object on Linux (removed the

@@ -81,7 +81,7 @@ test_that("adlaplace() with hessian = FALSE has no vcov", {
     control = list(maxit = 50L)
   )
   expect_null(fit$details$vcov)
-  expect_error(vcov(fit), "hessian = TRUE")
+  expect_error(vcov(fit), "outer_hessian")
   expect_true(all(is.na(confint(fit))))
 })
 
