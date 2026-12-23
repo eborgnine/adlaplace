@@ -144,6 +144,7 @@ confint(fit)
 
 Other model fitting:
 \code{\link{adlaplace_fit-methods}},
+\code{\link{adlaplace_scan-methods}},
 \code{\link[=fit_outer]{fit_outer()}},
 \code{\link[=format_parameters]{format_parameters()}},
 \code{\link[=outer_hessian]{outer_hessian()}},

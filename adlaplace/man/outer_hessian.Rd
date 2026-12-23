@@ -46,6 +46,7 @@ loading above 0.3) get \code{NA} standard errors. Use
 Other model fitting:
 \code{\link[=adlaplace]{adlaplace()}},
 \code{\link{adlaplace_fit-methods}},
+\code{\link{adlaplace_scan-methods}},
 \code{\link[=fit_outer]{fit_outer()}},
 \code{\link[=format_parameters]{format_parameters()}},
 \code{\link[=refit_simplex]{refit_simplex()}},

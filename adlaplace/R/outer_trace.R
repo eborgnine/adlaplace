@@ -670,6 +670,28 @@ scan_outer <- function(
   )
 }
 
+#' Methods for direction-scan results
+#'
+#' Print and plot methods for objects of class \code{"adlaplace_scan"}
+#' returned by \code{\link{scan_outer}()}.
+#'
+#' @param x An \code{adlaplace_scan} object.
+#' @param digits Number of significant digits to print.
+#' @param ... Passed to downstream methods. For \code{plot}, passed to
+#'   \code{\link[graphics]{plot}}.
+#'
+#' @return The input object, invisibly. \code{print} reports the lowest
+#'   objective along each scanned direction and whether the best point
+#'   improves on the fit. \code{plot} draws the objective along each
+#'   scanned direction, relative to the fit.
+#'
+#' @name adlaplace_scan-methods
+#' @seealso \code{\link{scan_outer}}, \code{\link{refit_simplex}}
+#' @family model fitting
+NULL
+
+#' @rdname adlaplace_scan-methods
+#' @method print adlaplace_scan
 #' @export
 print.adlaplace_scan <- function(x, digits = 4L, ...) {
   if (!length(x$profile)) {
@@ -698,6 +720,8 @@ print.adlaplace_scan <- function(x, digits = 4L, ...) {
   invisible(x)
 }
 
+#' @rdname adlaplace_scan-methods
+#' @method plot adlaplace_scan
 #' @export
 plot.adlaplace_scan <- function(x, ...) {
   n <- length(x$profile)
@@ -783,7 +807,7 @@ refit_simplex <- function(
     }
     start_x <- if (scan$best$value < ref$value) scan$best$x else ref$x
     note(start_x, min(scan$best$value, ref$value))
-    objective <- function(z) {
+    objective_poor <- function(z) {
       x <- start_x + as.numeric(dirs$P %*% z) * dirs$parscale
       if (any(x < fit$par_info$lower - 1e-12) || any(x > fit$par_info$upper + 1e-12)) {
         return(best_seen$value + 1 + sum(pmax(fit$par_info$lower - x, 0) +
@@ -795,10 +819,10 @@ refit_simplex <- function(
     }
     if (ncol(dirs$P) == 1L) {
       # Nelder-Mead needs at least two dimensions.
-      stats::optimize(function(z) objective(z), interval = c(-8, 8))
+      stats::optimize(objective_poor, interval = c(-8, 8))
     } else {
       stats::optim(
-        rep(0, ncol(dirs$P)), objective, method = "Nelder-Mead",
+        rep(0, ncol(dirs$P)), objective_poor, method = "Nelder-Mead",
         control = list(maxit = maxit, reltol = 1e-10)
       )
     }
@@ -823,7 +847,7 @@ refit_simplex <- function(
     cuts <- .convex_cuts(trace, best_seen$value, tol)
     restarted <- FALSE
     repeat {
-      objective <- function(u) {
+      objective_all <- function(u) {
         x <- start_x + ps * as.numeric(B %*% u)
         viol <- sum(pmax(fit$par_info$lower - x, 0) + pmax(x - fit$par_info$upper, 0))
         if (nrow(cuts$G)) {
@@ -839,7 +863,7 @@ refit_simplex <- function(
         ev$value
       }
       opt <- stats::optim(
-        rep(0, ncol(B)), objective, method = "Nelder-Mead",
+        rep(0, ncol(B)), objective_all, method = "Nelder-Mead",
         control = list(maxit = maxit, reltol = 1e-10)
       )
       x_end <- start_x + ps * as.numeric(B %*% opt$par)

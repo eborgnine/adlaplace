@@ -56,6 +56,7 @@ average of several packs) and returns the standard \code{par_info} /
 Other model fitting:
 \code{\link[=adlaplace]{adlaplace()}},
 \code{\link{adlaplace_fit-methods}},
+\code{\link{adlaplace_scan-methods}},
 \code{\link[=format_parameters]{format_parameters()}},
 \code{\link[=outer_hessian]{outer_hessian()}},
 \code{\link[=refit_simplex]{refit_simplex()}},
