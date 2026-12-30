@@ -12,7 +12,14 @@
 
 #include "adlaplace/register_impl.hpp"
 
+#include <R_ext/Rdynload.h>
+
 extern ad_shard* adlaplace_make_ad_shard(AdTape&&);
+
+// [[Rcpp::init]]
+void adlaplace_force_symbols(DllInfo* dll) {
+  R_forceSymbols(dll, TRUE);
+}
 
 static LogDensObsFn resolve_obs_density(const std::string& name) {
   if (name == "nbinom_obs") return nbinom_obs;

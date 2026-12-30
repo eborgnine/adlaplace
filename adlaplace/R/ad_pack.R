@@ -853,7 +853,7 @@ trace_hinv_t <- function(ad_pack, x, LinvPt, LinvPtColumns, verbose = FALSE,
       as.numeric(methods::as(methods::as(H_inv, "generalMatrix"), "CsparseMatrix")@x)
     }
   }
-  .Call("_adlaplace_trace_hinv_t", ptr, x, LinvPt, LinvPtColumns, verbose, H_inv_x)
+  .Call(`_adlaplace_trace_hinv_t`, ptr, x, LinvPt, LinvPtColumns, verbose, H_inv_x)
 }
 
 #' @rdname adlaplace_cpp
